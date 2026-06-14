@@ -1,0 +1,19 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# build artifacts (none committed yet; placeholders for when implementation lands)
+node_modules/
+dist/
+build/
+.next/
+*.log
+
+# local env / secrets (never commit)
+.env
+.env.*
+*.pem
+*.key

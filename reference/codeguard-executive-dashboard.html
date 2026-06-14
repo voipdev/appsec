@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeGuard · Security Intelligence</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/IBM-type/0.5.4/css/ibm-type.min.css">
+<style>
+:root{
+  --paper:#F5F6F8; --card:#FFFFFF;
+  --ink:#101D2E; --ink2:#56657A; --ink3:#8593A6;
+  --line:#E2E6EC; --line-soft:#EDF0F4;
+  --cobalt:#2B55C8; --cobalt-ink:#1E3E96; --cobalt-soft:#EAEFFB; --cobalt-mid:#7E97E0;
+  --crit:#C23B33; --crit-soft:#F9ECEB;
+  --high:#C97B22; --high-soft:#F9F0E4;
+  --med:#B89B2A; --low:#94A2B3;
+  --good:#1F8A5D; --good-soft:#E5F2EC;
+  --sans:'IBM Plex Sans','ibm-plex-sans',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --mono:'IBM Plex Mono','ibm-plex-mono','SF Mono',Menlo,Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{font-size:16px}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);font-size:.85rem;line-height:1.45;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px;border-radius:4px}
+
+/* ---------- shell ---------- */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:218px;flex:0 0 218px;background:var(--ink);color:#BCC8D8;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:22px 20px 20px}
+.brand-mark{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#3D66D8,#22418F);display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:-.5px}
+.brand-name{color:#fff;font-weight:600;font-size:.95rem;letter-spacing:.01em}
+.brand-sub{font-family:var(--mono);font-size:.56rem;text-transform:uppercase;letter-spacing:.14em;color:#7888A0;margin-top:1px}
+.nav{display:flex;flex-direction:column;gap:2px;padding:8px 10px;margin-top:6px}
+.nav button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border-radius:7px;color:#A8B6C9;font-size:.82rem;font-weight:500;border-left:2px solid transparent}
+.nav button svg{width:15px;height:15px;flex:0 0 15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.nav button:hover{background:rgba(255,255,255,.05);color:#E7EDF5}
+.nav button.active{background:rgba(255,255,255,.08);color:#fff;border-left-color:#5B7FE3}
+.side-foot{margin-top:auto;padding:18px 20px;border-top:1px solid rgba(255,255,255,.08)}
+.side-foot .ln1{font-family:var(--mono);font-size:.6rem;text-transform:uppercase;letter-spacing:.12em;color:#7888A0}
+.side-foot .ln2{font-size:.7rem;color:#93A2B6;margin-top:3px}
+
+.main{flex:1;min-width:0;padding:26px 34px 48px;max-width:1340px}
+.topbar{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+.topbar h1{font-size:1.22rem;font-weight:600;letter-spacing:-.01em}
+.topbar .sub{color:var(--ink2);font-size:.82rem;margin-top:3px}
+.top-right{display:flex;align-items:center;gap:12px}
+.seg{display:flex;background:#fff;border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg button{padding:5px 12px;border-radius:6px;font-size:.74rem;font-weight:500;color:var(--ink2)}
+.seg button.active{background:var(--ink);color:#fff}
+.sweep{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:.72rem;color:var(--ink2)}
+.sweep .dot{width:7px;height:7px;border-radius:50%;background:var(--good)}
+.sweep b{color:var(--ink);font-weight:600}
+
+/* ---------- shared components ---------- */
+.view{display:none}
+.view.on{display:block}
+@media (prefers-reduced-motion: no-preference){
+  .view.on{animation:rise .22s ease}
+  @keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+.eyebrow{font-family:var(--mono);font-size:.62rem;text-transform:uppercase;letter-spacing:.13em;color:var(--ink3);font-weight:500}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:20px;box-shadow:0 1px 2px rgba(16,29,46,.03)}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:4px}
+.panel-title{font-size:.92rem;font-weight:600;letter-spacing:-.005em}
+.panel-sub{color:var(--ink2);font-size:.76rem;margin-top:2px}
+.insight{margin-top:12px;padding-top:12px;border-top:1px solid var(--line-soft);font-size:.76rem;color:var(--ink2)}
+.insight b{color:var(--ink);font-weight:600}
+.grid{display:grid;gap:16px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:20px;font-size:.68rem;font-weight:500;white-space:nowrap}
+.chip.crit{background:var(--crit-soft);color:var(--crit)}
+.chip.high{background:var(--high-soft);color:#A3641A}
+.chip.good{background:var(--good-soft);color:var(--good)}
+.chip.cob{background:var(--cobalt-soft);color:var(--cobalt-ink)}
+.chip.gray{background:#EEF1F5;color:var(--ink2)}
+.mono{font-family:var(--mono)}
+
+/* ---------- KPI band ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:16px 18px 15px;box-shadow:0 1px 2px rgba(16,29,46,.03)}
+.kpi .num{font-size:1.95rem;font-weight:600;letter-spacing:-.02em;line-height:1.1;margin-top:9px;font-variant-numeric:tabular-nums}
+.kpi .num small{font-size:1rem;font-weight:500;color:var(--ink2)}
+.kpi .ctx{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:.72rem;color:var(--ink2)}
+
+/* ---------- funnel ---------- */
+.funnel-svg{width:100%;height:auto;display:block;margin-top:14px}
+.funnel-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:6px}
+.fstage{padding:0 18px 0 2px;border-left:1px solid var(--line-soft)}
+.fstage:first-child{border-left:none;padding-left:0}
+.fstage .n{font-size:1.42rem;font-weight:600;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+.fstage .l{font-size:.78rem;font-weight:600;margin-top:2px}
+.fstage .c{font-size:.71rem;color:var(--ink2);margin-top:3px;line-height:1.4}
+.fstage.last .n{color:var(--crit)}
+
+/* ---------- overview grids ---------- */
+.ov-row{grid-template-columns:7fr 5fr;margin-top:16px}
+.actnow-list{display:flex;flex-direction:column;margin-top:6px}
+.act{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid var(--line-soft)}
+.act:first-child{border-top:none}
+.sevdot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:0 0 8px}
+.sevdot.crit{background:var(--crit)} .sevdot.high{background:var(--high)}
+.act .apid{font-family:var(--mono);font-size:.68rem;color:var(--ink3);margin-top:2px;flex:0 0 48px}
+.act .txt{font-size:.78rem;line-height:1.4;flex:1}
+.act .txt b{font-weight:600}
+.act .chip{margin-top:1px}
+.quiet-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px}
+.qs{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:13px 16px;font-size:.76rem;color:var(--ink2)}
+.qs b{display:block;color:var(--ink);font-weight:600;font-size:.86rem;margin-bottom:2px;font-variant-numeric:tabular-nums}
+
+/* ---------- charts ---------- */
+.chart{width:100%}
+.chart svg{width:100%;height:auto;display:block}
+.tick{font-family:var(--mono);font-size:10px;fill:var(--ink3)}
+.gline{stroke:var(--line-soft);stroke-width:1}
+.legend{display:flex;gap:16px;margin-top:10px;font-size:.72rem;color:var(--ink2);flex-wrap:wrap}
+.legend .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+/* ---------- findings ---------- */
+.src-row{grid-template-columns:repeat(5,1fr)}
+.src{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:14px 16px 10px}
+.src .n{font-size:1.3rem;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;margin-top:6px}
+.src .d{font-size:.7rem;margin-top:1px}
+.src .d.down{color:var(--good)} .src .d.up{color:var(--crit)}
+.src .spark{margin-top:8px}
+.find-row{grid-template-columns:7fr 5fr;margin-top:16px}
+.sevrows{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.sevrow{display:grid;grid-template-columns:64px 56px 1fr 44px;align-items:center;gap:10px;font-size:.76rem}
+.sevrow .cnt{font-family:var(--mono);font-size:.78rem;text-align:right;font-variant-numeric:tabular-nums}
+.sevrow .bar{height:8px;border-radius:4px;background:var(--line-soft);overflow:hidden}
+.sevrow .bar i{display:block;height:100%;border-radius:4px}
+.sevrow .pct{font-family:var(--mono);font-size:.66rem;color:var(--ink3);text-align:right}
+.bignote{display:flex;flex-direction:column;justify-content:center}
+.bignote .big{font-size:2.4rem;font-weight:600;letter-spacing:-.02em;color:var(--cobalt-ink)}
+
+/* ---------- attack paths ---------- */
+.path-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.paths-row{grid-template-columns:4fr 8fr}
+.plist{display:flex;flex-direction:column;margin-top:6px}
+.pitem{display:flex;align-items:flex-start;gap:9px;text-align:left;padding:10px 10px;border-radius:8px;border:1px solid transparent;border-top:1px solid var(--line-soft)}
+.pitem:first-child{border-top-color:transparent}
+.pitem .apid{font-family:var(--mono);font-size:.68rem;color:var(--ink3);margin-top:2px;flex:0 0 46px}
+.pitem .t{font-size:.76rem;line-height:1.4}
+.pitem .t b{font-weight:600;display:block;font-size:.78rem;color:var(--ink)}
+.pitem .t span{color:var(--ink2)}
+.pitem:hover{background:var(--paper)}
+.pitem.sel{background:var(--cobalt-soft);border-color:#CBD8F4;border-top-color:#CBD8F4}
+.pitem.sel+.pitem{border-top-color:transparent}
+#apgraph svg{width:100%;height:auto}
+.gnode rect{fill:#fff;stroke:var(--line);stroke-width:1}
+.gnode text{font-size:11px;font-weight:500;fill:var(--ink)}
+.gnode .sub{font-family:var(--mono);font-size:8.5px;fill:var(--ink3);font-weight:400}
+.gnode.dim{opacity:.32}
+.gnode.hot rect{stroke:var(--cobalt);stroke-width:1.5;fill:var(--cobalt-soft)}
+.gnode.tgt rect{stroke:var(--crit);stroke-width:1.5;fill:var(--crit-soft)}
+.aplink{fill:none;stroke:#C5CEDB;stroke-width:1.2;opacity:.55}
+.aplink.hot{stroke:var(--cobalt);stroke-width:2.2;opacity:1}
+.colhead{font-family:var(--mono);font-size:9.5px;fill:var(--ink3);letter-spacing:.12em;text-transform:uppercase}
+.wklabel{font-family:var(--mono);font-size:10px;fill:var(--cobalt-ink)}
+
+/* ---------- engineering ---------- */
+.eng-row{grid-template-columns:7fr 5fr;margin-top:16px}
+table.tbl{width:100%;border-collapse:collapse;margin-top:10px}
+.tbl th{font-family:var(--mono);font-size:.62rem;text-transform:uppercase;letter-spacing:.11em;color:var(--ink3);font-weight:500;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+.tbl td{padding:9px 10px;border-bottom:1px solid var(--line-soft);font-size:.78rem;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl .num{font-family:var(--mono);font-size:.74rem;text-align:right;font-variant-numeric:tabular-nums}
+.tbl th.num{text-align:right}
+.repo-name{font-weight:600}
+
+/* ---------- inventory ---------- */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.fchip{padding:5px 13px;border-radius:20px;border:1px solid var(--line);background:#fff;font-size:.74rem;font-weight:500;color:var(--ink2)}
+.fchip:hover{border-color:var(--ink3)}
+.fchip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.fcount{margin-left:auto;font-family:var(--mono);font-size:.7rem;color:var(--ink3)}
+.riskbar{display:inline-flex;align-items:center;gap:8px}
+.riskbar .tr{width:56px;height:6px;border-radius:3px;background:var(--line-soft);overflow:hidden}
+.riskbar .tr i{display:block;height:100%;border-radius:3px}
+
+/* ---------- tooltip ---------- */
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:#fff;font-size:.7rem;font-family:var(--mono);padding:5px 9px;border-radius:6px;opacity:0;transform:translate(-50%,calc(-100% - 10px));white-space:nowrap;transition:opacity .1s}
+#tip.show{opacity:1}
+
+/* ---------- responsive ---------- */
+@media (max-width:1060px){
+  .kpis,.quiet-strip,.path-stats{grid-template-columns:repeat(2,1fr)}
+  .ov-row,.find-row,.paths-row,.eng-row,.dev-row{grid-template-columns:1fr}
+  .src-row{grid-template-columns:repeat(2,1fr)}
+  .funnel-grid{grid-template-columns:repeat(5,1fr)}
+}
+@media (max-width:880px){
+  .shell{flex-direction:column}
+  .sidebar{width:100%;flex:none;height:auto;position:static}
+  .nav{flex-direction:row;overflow-x:auto;padding:0 10px 10px}
+  .nav button{border-left:none;border-bottom:2px solid transparent;border-radius:7px 7px 0 0;white-space:nowrap}
+  .nav button.active{border-bottom-color:#5B7FE3}
+  .side-foot{display:none}
+  .main{padding:20px 16px 40px}
+  .fstage .c{display:none}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">&lt;/&gt;</div>
+    <div>
+      <div class="brand-name">CodeGuard</div>
+      <div class="brand-sub">AppSec Intelligence</div>
+    </div>
+  </div>
+  <nav class="nav" id="nav">
+    <button class="active" data-view="overview">
+      <svg viewBox="0 0 24 24"><path d="M3 13h7V3H3zM14 21h7V11h-7zM3 21h7v-5H3zM14 8h7V3h-7z"/></svg>
+      Overview</button>
+    <button data-view="projects">
+      <svg viewBox="0 0 24 24"><path d="M3 7V5a1 1 0 011-1h5l2 2h9a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1z"/></svg>
+      Projects</button>
+    <button data-view="findings">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      Findings</button>
+    <button data-view="paths">
+      <svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M6.8 7.4L10.5 16M17.2 7.4L13.5 16"/></svg>
+      Attack paths</button>
+    <button data-view="supply">
+      <svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
+      Supply chain</button>
+    <button data-view="remed">
+      <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      Remediation</button>
+    <button data-view="ai">
+      <svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>
+      AI inventory</button>
+    <button data-view="eng">
+      <svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13 4l-2 16"/></svg>
+      Engineering</button>
+    <button data-view="inventory">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="4" cy="7" r=".5"/></svg>
+      Inventory</button>
+  </nav>
+  <div class="side-foot">
+    <div class="ln1">Security Engineering</div>
+    <div class="ln2">Internal · FY26</div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div>
+      <h1 id="view-title">Security posture</h1>
+      <div class="sub" id="view-sub">Exploitable criticals down 81% since January, with engineering output up 30%.</div>
+    </div>
+    <div class="top-right">
+      <div class="seg" id="rangeseg" role="group" aria-label="Time range">
+        <button data-range="90">90 days</button>
+        <button data-range="all" class="active">FY26</button>
+      </div>
+      <div class="sweep"><span class="dot"></span><span>Sweep complete · <b>today 06:00</b> · 179/179</span></div>
+    </div>
+  </div>
+
+  <!-- ============ OVERVIEW ============ -->
+  <section class="view on" id="view-overview">
+    <div class="kpis">
+      <div class="kpi">
+        <div class="eyebrow">Composite risk index</div>
+        <div class="num">38</div>
+        <div class="ctx"><span class="chip good">▼ 33 since Jan</span><span>lower is better</span></div>
+      </div>
+      <div class="kpi">
+        <div class="eyebrow">Exploitable criticals, internet-facing</div>
+        <div class="num">11</div>
+        <div class="ctx"><span class="chip good">▼ 47</span><span>was 58 in January</span></div>
+      </div>
+      <div class="kpi">
+        <div class="eyebrow">Median time to fix a critical</div>
+        <div class="num">4.1<small> days</small></div>
+        <div class="ctx"><span class="chip good">▼ 78%</span><span>was 18.3 days</span></div>
+      </div>
+      <div class="kpi">
+        <div class="eyebrow">Scan coverage</div>
+        <div class="num">179<small> / 179</small></div>
+        <div class="ctx"><span class="chip cob">5 scanners</span><span>SCA · SAST · DAST · secrets · license</span></div>
+      </div>
+    </div>
+
+    <div class="panel statline">
+      <div>
+        <div class="eyebrow">SCA open vulnerabilities · 9,012</div>
+        <div class="sl-badges">
+          <span class="sevb"><i class="sw" style="background:var(--crit)"></i><span class="k">CRIT</span><span class="v">38</span></span>
+          <span class="sevb"><i class="sw" style="background:var(--high)"></i><span class="k">HIGH</span><span class="v">412</span></span>
+          <span class="sevb"><i class="sw" style="background:var(--med)"></i><span class="k">MED</span><span class="v">3,262</span></span>
+          <span class="sevb"><i class="sw" style="background:var(--low)"></i><span class="k">LOW</span><span class="v">5,300</span></span>
+        </div>
+      </div>
+      <div class="sl-div"></div>
+      <div>
+        <div class="eyebrow">Secrets in code</div>
+        <div class="sl-badges">
+          <span class="sevb"><i class="sw" style="background:var(--crit)"></i><span class="k">VERIFIED ACTIVE</span><span class="v">3</span></span>
+          <span class="sevb"><i class="sw" style="background:var(--low)"></i><span class="k">TOTAL OPEN</span><span class="v">14</span></span>
+          <span class="sevb"><span class="k">REVOKED YTD</span><span class="v">41</span></span>
+        </div>
+      </div>
+      <div class="sl-div"></div>
+      <div style="margin-left:auto;text-align:right">
+        <div class="eyebrow">Exploitable advisories in use</div>
+        <div class="sl-badges" style="justify-content:flex-end"><span class="sevb"><i class="sw" style="background:var(--crit)"></i><span class="k">LIBRARIES</span><span class="v">4</span></span><span style="font-size:.72rem;color:var(--ink2)">details in Supply chain</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">From raw findings to what matters</div>
+          <div class="panel-sub">Each layer applies infrastructure, runtime and application context. Band height is log scale.</div>
+        </div>
+        <span class="eyebrow">As of today</span>
+      </div>
+      <div id="funnel" class="funnel-svg"></div>
+      <div class="funnel-grid">
+        <div class="fstage"><div class="n">12,431</div><div class="l">Open findings</div><div class="c">Raw output of all five scanners</div></div>
+        <div class="fstage"><div class="n">3,108</div><div class="l">In deployed services</div><div class="c">Code that actually runs in production</div></div>
+        <div class="fstage"><div class="n">642</div><div class="l">Reachable at runtime</div><div class="c">Vulnerable code on an executed path</div></div>
+        <div class="fstage"><div class="n">23</div><div class="l">On attack paths</div><div class="c">Chains from an entry point to a target</div></div>
+        <div class="fstage last"><div class="n">6</div><div class="l">Act now</div><div class="c">Paths that reach Tier 1 data</div></div>
+      </div>
+    </div>
+
+    <div class="grid ov-row">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Composite risk index</div>
+            <div class="panel-sub">Weighted by exploitability, exposure and data criticality. Weekly.</div>
+          </div>
+        </div>
+        <div class="chart" id="chart-risk"></div>
+        <div class="insight">The April rise is the first full DAST sweep adding 512 findings. <b>Half were closed within three weeks.</b></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Act now</div>
+            <div class="panel-sub">Findings on open paths to Tier 1 data</div>
+          </div>
+          <span class="chip crit">6 open</span>
+        </div>
+        <div class="actnow-list">
+          <div class="act"><span class="sevdot crit"></span><span class="apid">AP-117</span><span class="txt"><b>payments-gateway</b> · JWT validation bypass reaches customer PII</span><span class="chip crit" data-tip="CISA Known Exploited Vulnerabilities · SLA halved">KEV</span><span class="chip cob" data-tip="SEC-1421 · opened automatically at detection">Fix in review</span></div>
+          <div class="act"><span class="sevdot crit"></span><span class="apid">AP-098</span><span class="txt"><b>data-export-svc</b> · verified AWS key in history grants finance S3 read</span><span class="chip high" data-tip="SEC-1402 · opened automatically at detection">Rotating</span></div>
+          <div class="act"><span class="sevdot crit"></span><span class="apid">AP-130</span><span class="txt"><b>vendor-portal</b> · auth middleware regression exposes admin route</span><span class="chip cob" data-tip="SEC-1423 · opened automatically at detection">Hotfix rolling</span></div>
+          <div class="act"><span class="sevdot crit"></span><span class="apid">AP-103</span><span class="txt"><b>partner-api</b> · SSRF in webhook fetcher pivots to metadata service</span><span class="chip cob" data-tip="SEC-1408 · opened automatically at detection">In staging</span></div>
+          <div class="act"><span class="sevdot high"></span><span class="apid">AP-126</span><span class="txt"><b>ml-feature-store</b> · unsafe deserialization reachable from partner uploads</span><span class="chip gray" data-tip="SEC-1418 · in review">Fix Jun 19</span></div>
+          <div class="act"><span class="sevdot high"></span><span class="apid">AP-121</span><span class="txt"><b>mobile-bff</b> · outdated TLS library downgrades session auth</span><span class="chip gray" data-tip="SEC-1415 · in progress">This sprint</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="quiet-strip">
+      <div class="qs"><b>412 tickets auto-opened</b>376 closed by merged fixes, YTD</div>
+      <div class="qs"><b>7 repos with license conflicts</b>down from 19 in January</div>
+      <div class="qs"><b>38% of closures fully automated</b>1,284 auto-fix PRs merged YTD</div>
+      <div class="qs"><b>92% of criticals fixed within SLA</b>breaches escalate automatically</div>
+    </div>
+  </section>
+
+  <!-- ============ PROJECTS ============ -->
+  <section class="view" id="view-projects">
+    <div class="panel" style="margin-bottom:16px">
+      <div class="panel-head">
+        <div><div class="panel-title">Project review</div><div class="panel-sub">Scoped by the <span class="mono">project</span> custom property on each GitHub repo. Built for project security meetings.</div></div>
+        <span class="chip cob" id="proj-review"></span>
+      </div>
+      <div class="filters" style="margin:12px 0 0" id="proj-picker"></div>
+    </div>
+
+    <div class="kpis" id="proj-kpis"></div>
+
+    <div class="grid ov-row">
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">Code to runtime correlation</div><div class="panel-sub">Reachable code findings joined with Microsoft Defender runtime evidence, this project only</div></div></div>
+        <div id="venn"></div>
+        <div class="vgrid" id="vgrid"></div>
+        <div class="insight" id="venn-insight"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">Since last review</div><div class="panel-sub" id="proj-lastrev"></div></div></div>
+        <div id="proj-deltas"></div>
+        <div class="panel-head" style="margin-top:18px"><div><div class="panel-title">Repositories in scope</div></div></div>
+        <table class="tbl"><thead><tr><th>Repository</th><th>Exposure</th><th class="num">Crit / High</th><th class="num">Risk</th></tr></thead><tbody id="proj-repos"></tbody></table>
+      </div>
+    </div>
+
+    <div class="grid ov-row" style="margin-top:16px">
+      <div class="panel">
+        <div class="panel-head">
+          <div><div class="panel-title">Actionable findings · no ticket yet</div><div class="panel-sub">Worth a decision in this review</div></div>
+          <span class="chip gray" id="unt-count"></span>
+        </div>
+        <div id="unt-body"></div>
+        <div class="insight">Criticals are ticketed automatically at detection. Everything else waits for a human call in this review.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div><div class="panel-title">Tickets</div><div class="panel-sub">Opened by CodeGuard, status synced from Jira</div></div>
+          <span class="chip cob" id="tkt-count"></span>
+        </div>
+        <table class="tbl"><thead><tr><th>Ticket</th><th>Finding</th><th>Status</th><th>Owner</th><th class="num">Updated</th></tr></thead><tbody id="tkt-body"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FINDINGS ============ -->
+  <section class="view" id="view-findings">
+    <div class="grid src-row">
+      <div class="src"><div class="eyebrow">SCA · dependencies</div><div class="n">9,012</div><div class="d down">▼ 2,788 since Jan</div><div class="spark" data-spark="sca"></div></div>
+      <div class="src"><div class="eyebrow">SAST · code</div><div class="n">2,455</div><div class="d down">▼ 845 since Jan</div><div class="spark" data-spark="sast"></div></div>
+      <div class="src"><div class="eyebrow">DAST · runtime</div><div class="n">388</div><div class="d down">▼ 124 since first sweep</div><div class="spark" data-spark="dast"></div></div>
+      <div class="src"><div class="eyebrow">License</div><div class="n">562</div><div class="d down">▼ 378 since Jan</div><div class="spark" data-spark="lic"></div></div>
+      <div class="src"><div class="eyebrow">Secrets</div><div class="n">14</div><div class="d down">▼ 24 since Jan · 3 verified</div><div class="spark" data-spark="sec"></div></div>
+    </div>
+
+    <div class="grid find-row">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Opened vs. resolved</div>
+            <div class="panel-sub">All sources, monthly</div>
+          </div>
+        </div>
+        <div class="chart" id="chart-openres"></div>
+        <div class="legend"><span><i class="sw" style="background:#A9B6C6"></i>Opened</span><span><i class="sw" style="background:#2B55C8"></i>Resolved</span></div>
+        <div class="insight">Resolution has outpaced new findings <b>every month since March</b>. April's spike is the first full DAST sweep.</div>
+      </div>
+      <div class="grid" style="grid-template-rows:auto 1fr;gap:16px">
+        <div class="panel">
+          <div class="panel-head"><div><div class="panel-title">Open findings by severity</div></div><span class="eyebrow">12,431 total</span></div>
+          <div class="sevrows">
+            <div class="sevrow"><span>Critical</span><span class="cnt">64</span><span class="bar"><i style="width:2%;background:var(--crit)"></i></span><span class="pct">0.5%</span></div>
+            <div class="sevrow"><span>High</span><span class="cnt">519</span><span class="bar"><i style="width:4.2%;background:var(--high)"></i></span><span class="pct">4.2%</span></div>
+            <div class="sevrow"><span>Medium</span><span class="cnt">4,210</span><span class="bar"><i style="width:33.9%;background:var(--med)"></i></span><span class="pct">33.9%</span></div>
+            <div class="sevrow"><span>Low</span><span class="cnt">7,638</span><span class="bar"><i style="width:61.4%;background:var(--low)"></i></span><span class="pct">61.4%</span></div>
+          </div>
+          <div class="insight">All 64 open criticals are triaged. <b>11 sit on internet-facing services</b>, 6 on active attack paths.</div>
+        </div>
+        <div class="panel bignote">
+          <div class="eyebrow">Queue noise filtered by context rules</div>
+          <div class="big">94%</div>
+          <div class="panel-sub" style="margin-top:4px">of raw findings never reach an engineer's queue. Undeployed code, unreachable paths and dev-only dependencies are suppressed automatically and reviewed in bulk.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid find-row" style="margin-top:16px">
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">Fix leverage</div><div class="panel-sub">The shortest path through the backlog, grouped by remediation</div></div></div>
+        <table class="tbl">
+          <thead><tr><th>Action</th><th class="num">Closes</th><th class="num">Repos</th><th></th></tr></thead>
+          <tbody>
+            <tr><td style="font-size:.78rem;font-weight:600">Rebuild 3 shared base images</td><td class="num">3,894</td><td class="num">41</td><td><span class="chip cob">auto-PR staged</span></td></tr>
+            <tr><td style="font-size:.78rem;font-weight:600">Upgrade 14 packages to current</td><td class="num">1,212</td><td class="num">28</td><td><span class="chip cob">auto-PR staged</span></td></tr>
+            <tr><td style="font-size:.78rem;font-weight:600">Remove 6 unused dependencies</td><td class="num">388</td><td class="num">9</td><td><span class="chip gray">proposed</span></td></tr>
+            <tr><td style="font-size:.78rem;font-weight:600">Rotate 3 verified secrets</td><td class="num">3</td><td class="num">3</td><td><span class="chip crit">in progress</span></td></tr>
+          </tbody>
+        </table>
+        <div class="insight">The first two actions alone clear <b>41% of the open backlog</b>.</div>
+      </div>
+      <div class="grid" style="grid-template-rows:auto 1fr;gap:16px">
+        <div class="panel">
+          <div class="panel-head"><div><div class="panel-title">Exploit intelligence</div></div></div>
+          <div class="m-row"><span>On the CISA KEV list</span><span class="chip crit">3 findings</span></div>
+          <div class="m-row"><span>EPSS at or above 0.5</span><span class="mono" style="font-size:.78rem;font-weight:600">21</span></div>
+          <div class="m-row"><span>Enrichment refresh</span><span style="font-size:.74rem;color:var(--ink2)">nightly</span></div>
+          <div class="insight">KEV findings jump the funnel and <b>get half the SLA window</b>.</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><div class="panel-title">New-code gate</div></div></div>
+          <div class="m-row"><span>PRs blocked this month</span><span class="chip high">23</span></div>
+          <div class="m-row"><span>Of which secrets / criticals</span><span class="mono" style="font-size:.78rem;font-weight:600">9 / 14</span></div>
+          <div class="m-row"><span>Introduction rate per 100 PRs</span><span class="mono" style="font-size:.78rem;font-weight:600">0.8 <span style="color:var(--good);font-weight:400">▼ from 2.6</span></span></div>
+          <div class="insight">Main stays clean while the legacy backlog burns down on its own track. Push protection is on org-wide.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ATTACK PATHS ============ -->
+  <section class="view" id="view-paths">
+    <div class="path-stats">
+      <div class="kpi"><div class="eyebrow">Open paths</div><div class="num">23</div><div class="ctx"><span class="chip crit">6 reach Tier 1 data</span></div></div>
+      <div class="kpi"><div class="eyebrow">Closed, last 30 days</div><div class="num">9</div><div class="ctx"><span class="chip good">▼ trend improving</span></div></div>
+      <div class="kpi"><div class="eyebrow">Median open age</div><div class="num">6<small> days</small></div><div class="ctx"><span>was 21 days in February</span></div></div>
+      <div class="kpi"><div class="eyebrow">Entry points monitored</div><div class="num">3</div><div class="ctx"><span>internet · partner network · VPN</span></div></div>
+    </div>
+
+    <div class="grid paths-row">
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">Tier 1 paths</div><div class="panel-sub">Select to trace</div></div></div>
+        <div class="plist" id="plist"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Path trace</div>
+            <div class="panel-sub" id="trace-sub">Entry point → exposed service → data reached. The weakness is labeled on the selected path.</div>
+          </div>
+        </div>
+        <div id="apgraph"></div>
+        <div class="insight">Context comes from deploy manifests, service mesh traffic and repo metadata. <b>A finding with no path to data is deprioritized automatically.</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SUPPLY CHAIN ============ -->
+  <section class="view" id="view-supply">
+    <div class="panel">
+      <div class="panel-head"><div><div class="panel-title">Dependency lookup</div><div class="panel-sub">Type a library to see every repository running it, and at what version. Index covers all 179 repos and refreshes on every sweep.</div></div></div>
+      <div class="supply-search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="lib-input" placeholder="Search a library, e.g. jsonwebtoken" autocomplete="off" spellcheck="false" aria-label="Search a library">
+        <div id="lib-sugg"></div>
+      </div>
+      <div class="quick" id="lib-quick"><span class="eyebrow">Most widespread</span></div>
+    </div>
+    <div id="lib-result"></div>
+
+    <div class="grid trio" style="margin-top:16px">
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">Build pipeline posture</div></div></div>
+        <div class="m-row"><span>Unpinned third-party Actions</span><span class="chip high">12 repos</span></div>
+        <div class="m-row"><span>pull_request_target misuse</span><span class="chip crit">1 · SEC-1419</span></div>
+        <div class="m-row"><span>PATs pending OIDC migration</span><span class="mono" style="font-size:.78rem;font-weight:600">6</span></div>
+        <div class="m-row"><span>Self-hosted runner exposure</span><span class="chip good">0</span></div>
+        <div class="insight">The build system is attack surface. It gets the same treatment as the code it ships.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">Package firewall</div></div></div>
+        <div class="m-row"><span>Quarantined this month</span><span class="chip high">17</span></div>
+        <div class="m-row"><span>Typosquats / brand-new / odd installers</span><span class="mono" style="font-size:.78rem;font-weight:600">9 / 5 / 3</span></div>
+        <div class="m-row"><span>Blocked installs</span><span class="mono" style="font-size:.78rem;font-weight:600">41</span></div>
+        <div class="insight">New packages are held 48 hours pending analysis before first use anywhere.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">SBOM and VEX</div></div></div>
+        <div class="m-row"><span>SBOMs current</span><span class="mono" style="font-size:.78rem;font-weight:600">179 / 179</span></div>
+        <div class="m-row"><span>Formats</span><span style="font-size:.74rem;color:var(--ink2)">SPDX · CycloneDX, per release</span></div>
+        <div class="m-row"><span>VEX statements published</span><span class="mono" style="font-size:.78rem;font-weight:600">84</span></div>
+        <div class="insight">"Affected but not exploitable here" ships as machine-readable VEX with every release.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ REMEDIATION ============ -->
+  <section class="view" id="view-remed">
+    <div class="kpis">
+      <div class="kpi"><div class="eyebrow">Criticals fixed within SLA</div><div class="num">92%</div><div class="ctx"><span class="chip good">▲ from 61% in Jan</span></div></div>
+      <div class="kpi"><div class="eyebrow">Closures fully automated</div><div class="num">38%</div><div class="ctx"><span class="chip good">▲ 29 pts since Jan</span><span>zero human touch</span></div></div>
+      <div class="kpi"><div class="eyebrow">SLA breaches, open</div><div class="num">14</div><div class="ctx"><span class="chip high">auto-escalated</span><span>oldest 6 days over</span></div></div>
+      <div class="kpi"><div class="eyebrow">Active exceptions</div><div class="num">12</div><div class="ctx"><span class="chip high">3 expire within 14 days</span></div></div>
+    </div>
+
+    <div class="grid ov-row">
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">Backlog aging</div><div class="panel-sub">Open findings by age, stacked by severity</div></div></div>
+        <div class="chart" id="chart-aging"></div>
+        <div class="legend"><span><i class="sw" style="background:var(--crit)"></i>Critical</span><span><i class="sw" style="background:var(--high)"></i>High</span><span><i class="sw" style="background:var(--med)"></i>Medium</span><span><i class="sw" style="background:var(--low)"></i>Low</span></div>
+        <div class="insight">The 90d+ bucket is 70% lows in undeployed code, <b>queued for bulk closure</b> after the next sweep.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">SLA policy</div><div class="panel-sub">Days to fix, severity by exposure. The clock starts at detection.</div></div></div>
+        <table class="tbl">
+          <thead><tr><th>Severity</th><th class="num">Internet-facing</th><th class="num">Internal</th></tr></thead>
+          <tbody>
+            <tr><td>Critical</td><td class="num">7</td><td class="num">14</td></tr>
+            <tr><td>High</td><td class="num">30</td><td class="num">60</td></tr>
+            <tr><td>Medium</td><td class="num">90</td><td class="num">120</td></tr>
+            <tr><td>Low</td><td class="num">180</td><td class="num">best effort</td></tr>
+          </tbody>
+        </table>
+        <div class="insight">Findings on the <b>CISA KEV list get half the window</b>. Breaches escalate to the owning team's lead automatically.</div>
+      </div>
+    </div>
+
+    <div class="grid ov-row" style="margin-top:16px">
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">Automation rate</div><div class="panel-sub">Share of findings closed with no human touch, monthly</div></div></div>
+        <div class="chart" id="chart-auto"></div>
+        <div class="insight">1,284 auto-fix PRs merged and 2,210 findings closed by base image rebuilds, year to date. <b>Every autonomous change ships behind passing tests.</b></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">Exceptions</div><div class="panel-sub">Accepted risk with owner, control and expiry. Expired exceptions reopen automatically.</div></div><span class="chip gray">12 active</span></div>
+        <table class="tbl">
+          <thead><tr><th>Finding</th><th>Compensating control</th><th>Owner</th><th>Expires</th></tr></thead>
+          <tbody>
+            <tr><td><span style="font-weight:600;font-size:.76rem">CVE-2025-31099 · debian base</span><div style="font-size:.7rem;color:var(--ink2);margin-top:2px">ledger-core</div></td><td style="font-size:.74rem">No fix upstream · WAF rule live</td><td style="font-size:.74rem">D. Cho</td><td><span class="chip gray">Jul 15</span></td></tr>
+            <tr><td><span style="font-weight:600;font-size:.76rem">requests 2.31.0 pin</span><div style="font-size:.7rem;color:var(--ink2);margin-top:2px">ml-feature-store</div></td><td style="font-size:.74rem">Vendor SDK constraint · egress filtered</td><td style="font-size:.74rem">T. Rivera</td><td><span class="chip high">Jun 20 · 8d</span></td></tr>
+            <tr><td><span style="font-weight:600;font-size:.76rem">Outdated charting lib</span><div style="font-size:.7rem;color:var(--ink2);margin-top:2px">docs-site</div></td><td style="font-size:.74rem">Static site, no user input</td><td style="font-size:.74rem">A. Bello</td><td><span class="chip gray">Aug 30</span></td></tr>
+            <tr><td><span style="font-weight:600;font-size:.76rem">Test credential pattern</span><div style="font-size:.7rem;color:var(--ink2);margin-top:2px">design-system</div></td><td style="font-size:.74rem">Fixture only · validated inert</td><td style="font-size:.74rem">A. Bello</td><td><span class="chip high">Jun 24 · 12d</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-head"><div><div class="panel-title">Autonomy guardrails</div><div class="panel-sub">What CodeGuard may do without a human, and the trail it leaves</div></div></div>
+      <div class="grid ov-row" style="margin-top:4px">
+        <div>
+          <div class="eyebrow">Policy</div>
+          <div class="delta"><span class="chip good">Allowed</span><span>Dependency patch PRs behind passing tests · ticket creation and routing · secret revocation requests · base image rebuilds</span></div>
+          <div class="delta"><span class="chip high">Approval</span><span>Code changes beyond manifests · production configuration · anything touching Tier 1 data paths</span></div>
+          <div class="delta"><span class="chip gray">Blast radius</span><span>Max 5 auto-merges per repo per day · every action reversible · kill switch pauses all autonomy</span></div>
+        </div>
+        <div>
+          <div class="eyebrow">Recent autonomous actions</div>
+          <div class="fitem"><span class="dt">06:14</span><span>Merged dependency bump PR in docs-site, tests green</span><span class="chip good">Auto</span></div>
+          <div class="fitem"><span class="dt">06:09</span><span>Opened SEC-1424 for the libxml2 base image finding</span><span class="chip good">Auto</span></div>
+          <div class="fitem"><span class="dt">05:58</span><span>Requested revocation of a verified key in checkout-web</span><span class="chip good">Auto</span></div>
+          <div class="fitem"><span class="dt">05:41</span><span>Staged base image rebuild for 14 repos, awaiting window</span><span class="chip gray">Queued</span></div>
+        </div>
+      </div>
+      <div class="insight">Every autonomous action is logged, attributable and reversible. <b>The platform is subject to the same review it enforces.</b></div>
+    </div>
+  </section>
+
+  <!-- ============ AI INVENTORY ============ -->
+  <section class="view" id="view-ai">
+    <div class="kpis">
+      <div class="kpi"><div class="eyebrow">Repos using AI</div><div class="num">23</div><div class="ctx"><span>model calls found in code</span></div></div>
+      <div class="kpi"><div class="eyebrow">Agents and MCP servers</div><div class="num">6</div><div class="ctx"><span class="chip cob">all registered</span></div></div>
+      <div class="kpi"><div class="eyebrow">System prompts in code</div><div class="num">31</div><div class="ctx"><span>versioned and reviewed</span></div></div>
+      <div class="kpi"><div class="eyebrow">Open LLM findings</div><div class="num">12</div><div class="ctx"><span class="chip high">OWASP LLM Top 10 checks</span></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div><div class="panel-title">AI bill of materials</div><div class="panel-sub">Every model call, agent, MCP server and prompt, inventoried from code on each sweep</div></div></div>
+      <table class="tbl">
+        <thead><tr><th>Repository</th><th>AI surface</th><th>Components</th><th>Checks</th></tr></thead>
+        <tbody>
+          <tr><td class="repo-name">support-copilot</td><td style="font-size:.76rem">Claude API</td><td style="font-size:.74rem;color:var(--ink2)">System prompt · 4 tools · RAG retrieval</td><td><span class="chip high">2 findings · prompt injection path</span></td></tr>
+          <tr><td class="repo-name">agent-oncall</td><td style="font-size:.76rem">Claude Agent SDK</td><td style="font-size:.74rem;color:var(--ink2)">Autonomous agent · 6 tools · Slack output</td><td><span class="chip good">Guardrails verified</span></td></tr>
+          <tr><td class="repo-name">codeguard-control-plane</td><td style="font-size:.76rem">Claude API · MCP</td><td style="font-size:.74rem;color:var(--ink2)">Internal MCP server · 9 tools</td><td><span class="chip high">1 finding · tool scope too broad</span></td></tr>
+          <tr><td class="repo-name">chat-widget</td><td style="font-size:.76rem">GPT-4o</td><td style="font-size:.74rem;color:var(--ink2)">System prompt · streaming UI</td><td><span class="chip crit">1 finding · key in prompt config</span></td></tr>
+          <tr><td class="repo-name">ml-feature-store</td><td style="font-size:.76rem">OpenAI embeddings</td><td style="font-size:.74rem;color:var(--ink2)">Batch pipeline</td><td><span class="chip good">Clear</span></td></tr>
+          <tr><td class="repo-name">docs-site</td><td style="font-size:.76rem">RAG search</td><td style="font-size:.74rem;color:var(--ink2)">Embeddings · retrieval index</td><td><span class="chip good">Clear</span></td></tr>
+        </tbody>
+      </table>
+      <div class="insight">Checks specific to this surface: prompt injection paths, tool permission scope, unpinned model versions, secrets in prompt configs and ungoverned agent egress. <b>No general-purpose scanner covers these.</b></div>
+    </div>
+  </section>
+
+  <!-- ============ ENGINEERING ============ -->
+  <section class="view" id="view-eng">
+    <div class="kpis">
+      <div class="kpi"><div class="eyebrow">Net lines of code, June</div><div class="num">168k</div><div class="ctx"><span class="chip gray">month to date</span><span>May closed at 322k</span></div></div>
+      <div class="kpi"><div class="eyebrow">Active repos, 30 days</div><div class="num">64<small> / 179</small></div><div class="ctx"><span>at least one merged PR</span></div></div>
+      <div class="kpi"><div class="eyebrow">Active developers</div><div class="num">142</div><div class="ctx"><span class="chip good">▲ 12 since Jan</span></div></div>
+      <div class="kpi"><div class="eyebrow">PRs merged per week</div><div class="num">312</div><div class="ctx"><span>median, trailing 8 weeks</span></div></div>
+    </div>
+
+    <div class="grid eng-row">
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">Net lines of code per month</div><div class="panel-sub">Adds minus deletions, all repos</div></div></div>
+        <div class="chart" id="chart-loc"></div>
+        <div class="insight">Output is rising while exploitable criticals fall. <b>Security is not slowing delivery.</b></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">Language breakdown</div><div class="panel-sub">Share of code changed, trailing 90 days</div></div></div>
+        <div class="chart" id="chart-lang"></div>
+      </div>
+    </div>
+
+    <div class="grid dev-row">
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">Top contributors</div><div class="panel-sub">By net lines of code, trailing 30 days. Select for detail.</div></div></div>
+        <div class="dlist" id="dlist"></div>
+        <div class="insight">Generated code, vendored files and lockfiles are excluded.</div>
+      </div>
+      <div class="panel" id="dev-detail"></div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-head"><div><div class="panel-title">Most active repositories</div><div class="panel-sub">Trailing 30 days</div></div></div>
+      <table class="tbl">
+        <thead><tr><th>Repository</th><th>Primary language</th><th class="num">Commits</th><th class="num">Contributors</th><th class="num">Net LOC</th><th>Security status</th></tr></thead>
+        <tbody>
+          <tr><td class="repo-name">payments-gateway</td><td>TypeScript</td><td class="num">412</td><td class="num">18</td><td class="num">+21,480</td><td><span class="chip crit">1 on attack path</span></td></tr>
+          <tr><td class="repo-name">ledger-core</td><td>Go</td><td class="num">388</td><td class="num">14</td><td class="num">+18,212</td><td><span class="chip good">Clear</span></td></tr>
+          <tr><td class="repo-name">mobile-bff</td><td>Kotlin</td><td class="num">301</td><td class="num">11</td><td class="num">+12,904</td><td><span class="chip high">1 high</span></td></tr>
+          <tr><td class="repo-name">ml-feature-store</td><td>Python</td><td class="num">276</td><td class="num">9</td><td class="num">+15,667</td><td><span class="chip high">1 high</span></td></tr>
+          <tr><td class="repo-name">partner-api</td><td>Go</td><td class="num">244</td><td class="num">8</td><td class="num">+9,310</td><td><span class="chip crit">1 on attack path</span></td></tr>
+          <tr><td class="repo-name">infra-terraform</td><td>HCL</td><td class="num">198</td><td class="num">12</td><td class="num">+6,442</td><td><span class="chip good">Clear</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ INVENTORY ============ -->
+  <section class="view" id="view-inventory">
+   <div id="inv-main">
+    <div class="panel" style="margin-bottom:16px">
+      <div class="panel-head"><div><div class="panel-title">Portfolio risk heat map</div><div class="panel-sub">All 179 repositories, sorted by risk score. Hover for detail.</div></div></div>
+      <div class="hm" id="hm"></div>
+      <div class="hm-leg" id="hm-leg"></div>
+      <div class="insight" id="hm-insight"></div>
+    </div>
+    <div class="filters" id="filters">
+      <button class="fchip on" data-f="all">All repos</button>
+      <button class="fchip" data-f="t1">Tier 1</button>
+      <button class="fchip" data-f="inet">Internet-facing</button>
+      <button class="fchip" data-f="pii">Holds PII</button>
+      <button class="fchip" data-f="crit">Has criticals</button>
+      <button class="fchip" data-f="nometa">Missing metadata</button>
+      <button class="fchip" data-f="noown">No owner</button>
+      <span class="fcount" id="fcount"></span>
+    </div>
+    <div class="panel" style="padding-top:8px">
+      <table class="tbl">
+        <thead><tr><th>Repository</th><th>Context</th><th>SAST / DAST</th><th>SCA · C / H / M / L</th><th>Secrets</th><th>License</th><th>Risk</th><th></th></tr></thead>
+        <tbody id="inv-body"></tbody>
+      </table>
+    </div>
+    <p style="margin-top:12px;font-size:.74rem;color:var(--ink2)">SCA, secret and license scanning run on every repository. SAST is enabled per repo; DAST applies only to services with an HTTP surface. Tier, exposure and data class come from repo metadata set by service owners and verified against deploy manifests; risk scoring requires metadata. Unowned repositories route to the security team until claimed. Select a repository for full findings detail. Showing the 15 highest-risk of 179 repositories.</p>
+   </div>
+   <div id="inv-detail" style="display:none"></div>
+
+    <div class="modal-back" id="modal-back">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+        <div class="m-head">
+          <div><div class="eyebrow">Repository settings</div><div class="m-name" id="m-title">repo</div></div>
+          <button class="m-x" id="m-close" aria-label="Close">&#10005;</button>
+        </div>
+        <div class="m-sec">
+          <div class="eyebrow">Scanners</div>
+          <div class="m-row locked"><span>SCA · Secret scanning · License</span><span class="chip gray">On for all repos</span></div>
+          <div class="m-row"><span>SAST</span><button class="tgl" id="t-sast" role="switch" aria-checked="false" aria-label="SAST"><i></i></button></div>
+          <div class="m-row"><span>DAST<div id="dast-note" style="display:none;font-size:.66rem;color:var(--ink3);font-weight:400;margin-top:2px">No HTTP surface · not applicable</div></span><button class="tgl" id="t-dast" role="switch" aria-checked="false" aria-label="DAST"><i></i></button></div>
+        </div>
+        <div class="m-sec">
+          <div class="eyebrow">Metadata</div>
+          <div class="m-row"><span>Tier</span><select id="s-tier" class="sel"><option value="">Not set</option><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option></select></div>
+          <div class="m-row"><span>Exposure</span><select id="s-exp" class="sel"><option value="">Not set</option><option>Internet</option><option>Partner</option><option>Internal</option></select></div>
+          <div class="m-row"><span>Data class</span><select id="s-data" class="sel"><option value="">Not set</option><option>PII</option><option>Financial</option><option>Internal</option><option>Public</option></select></div>
+          <div class="m-row"><span>Owner</span><select id="s-owner" class="sel"><option value="">Not set</option><option>Payments</option><option>Platform</option><option>Mobile</option><option>Data &amp; ML</option><option>Web</option><option>Security</option></select></div>
+        </div>
+        <div class="m-foot"><button class="btn ghost" id="m-cancel">Cancel</button><button class="btn primary" id="m-save">Save changes</button></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="modal-back" id="rt-back">
+    <div class="modal" style="width:600px" role="dialog" aria-modal="true" aria-labelledby="rt-title">
+      <div class="m-head">
+        <div><div class="eyebrow">Defender runtime evidence</div><div class="m-name" id="rt-title"></div></div>
+        <button class="m-x" id="rt-close" aria-label="Close">&#10005;</button>
+      </div>
+      <div id="rt-body" style="margin-top:6px"></div>
+    </div>
+  </div>
+</main>
+</div>
+<div id="tip" role="presentation"></div>
+<style>
+.langrow{display:grid;grid-template-columns:92px 1fr 44px;align-items:center;gap:10px;font-size:.78rem;margin-top:13px}
+.langrow .bar{height:9px;border-radius:4px;background:var(--line-soft);overflow:hidden}
+.langrow .bar i{display:block;height:100%;border-radius:4px;background:var(--cobalt)}
+.langrow .pct{font-family:var(--mono);font-size:.7rem;color:var(--ink2);text-align:right}
+
+/* overview statline */
+.statline{display:flex;align-items:center;gap:26px;padding:14px 20px;margin-bottom:16px;flex-wrap:wrap}
+.sl-div{width:1px;align-self:stretch;background:var(--line-soft)}
+.sl-badges{display:flex;align-items:center;gap:0;margin-top:7px;flex-wrap:wrap}
+.sevb{display:inline-flex;align-items:center;gap:5px;margin-right:18px}
+.sevb .sw{width:8px;height:8px;border-radius:2px;display:inline-block}
+.sevb .k{font-family:var(--mono);font-size:.6rem;letter-spacing:.06em;color:var(--ink3)}
+.sevb .v{font-family:var(--mono);font-size:.88rem;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* heat map */
+.hm{display:flex;flex-wrap:wrap;gap:3px;margin-top:14px}
+.hmt{width:15px;height:15px;border-radius:3px}
+.hmt.uns{background:#fff;border:1.5px dashed #C7D0DB;box-sizing:border-box}
+.hm-leg{display:flex;gap:16px;margin-top:12px;font-size:.7rem;color:var(--ink2);flex-wrap:wrap;align-items:center}
+.hm-leg .sw2{width:11px;height:11px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:-2px}
+
+/* inventory scanners + settings */
+.scpill{display:inline-block;padding:2px 8px;border-radius:14px;font-family:var(--mono);font-size:.62rem;letter-spacing:.04em;margin-right:4px}
+.scpill.on{background:var(--cobalt-soft);color:var(--cobalt-ink)}
+.scpill.off{background:#fff;border:1px dashed #C9D2DD;color:var(--ink3)}
+.gear{color:var(--ink3);padding:5px;border-radius:6px;display:inline-flex}
+.gear:hover{background:var(--paper);color:var(--ink)}
+.gear svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.chip.miss{background:#fff;border:1px dashed #C9D2DD;color:var(--ink3)}
+
+/* modal */
+.modal-back{position:fixed;inset:0;background:rgba(16,29,46,.45);display:none;align-items:center;justify-content:center;z-index:40}
+.modal{background:#fff;border-radius:12px;width:440px;max-width:92vw;padding:22px;box-shadow:0 18px 50px rgba(16,29,46,.25)}
+.m-head{display:flex;justify-content:space-between;align-items:flex-start}
+.m-name{font-size:1rem;font-weight:600;margin-top:3px}
+.m-x{color:var(--ink3);font-size:.85rem;padding:4px 8px;border-radius:6px}
+.m-x:hover{background:var(--paper);color:var(--ink)}
+.m-sec{margin-top:16px;border-top:1px solid var(--line-soft);padding-top:12px}
+.m-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:.8rem}
+.m-row.locked span:first-child{color:var(--ink2)}
+.tgl{width:36px;height:20px;border-radius:10px;background:#CBD5E0;position:relative;flex:0 0 36px;transition:background .15s}
+.tgl i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.tgl.on{background:var(--cobalt)} .tgl.on i{left:18px}
+.sel{font:inherit;font-size:.78rem;padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
+.m-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.btn{padding:8px 16px;border-radius:8px;font-size:.78rem;font-weight:600}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.primary:hover{background:#1B2D47}
+.btn.ghost{border:1px solid var(--line);color:var(--ink2)}
+
+/* supply chain */
+.supply-search{position:relative;margin-top:14px}
+.supply-search>svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--ink3);fill:none;stroke-width:1.8;stroke-linecap:round}
+#lib-input{width:100%;padding:11px 14px 11px 38px;border:1px solid var(--line);border-radius:9px;font-family:var(--mono);font-size:.82rem;color:var(--ink);background:#fff}
+#lib-input::placeholder{color:var(--ink3)}
+#lib-sugg{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 24px rgba(16,29,46,.10);display:none;overflow:hidden;z-index:30}
+#lib-sugg.show{display:block}
+.sugg-item{display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 14px;font-family:var(--mono);font-size:.78rem;text-align:left}
+.sugg-item:hover{background:var(--paper)}
+.sugg-item .e{font-size:.66rem;color:var(--ink3)}
+.quick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:13px}
+.qbtn{padding:5px 12px;border:1px solid var(--line);border-radius:18px;font-size:.72rem;font-family:var(--mono);color:var(--ink2);background:#fff}
+.qbtn:hover{border-color:var(--cobalt);color:var(--cobalt-ink)}
+.advisory{display:flex;gap:10px;align-items:baseline;background:var(--crit-soft);border:1px solid #ECD4D2;border-radius:9px;padding:10px 14px;margin-top:14px;font-size:.78rem;color:#8E2F29}
+.advisory .tag{font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;font-weight:600;flex:0 0 auto}
+.advisory b{font-family:var(--mono);font-weight:600}
+.more-note{margin-top:10px;font-size:.74rem;color:var(--ink3)}
+
+/* top contributors */
+.dev-row{grid-template-columns:5fr 7fr;margin-top:16px}
+.dlist{display:flex;flex-direction:column;margin-top:6px}
+.ditem{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:10px 10px;border-radius:8px;border:1px solid transparent;border-top:1px solid var(--line-soft)}
+.ditem:first-child{border-top-color:transparent}
+.ditem:hover{background:var(--paper)}
+.ditem.sel{background:var(--cobalt-soft);border-color:#CBD8F4}
+.ditem.sel+.ditem{border-top-color:transparent}
+.avatar{width:30px;height:30px;border-radius:50%;background:#E4E9F2;color:#3D4F66;font-weight:600;font-size:.66rem;display:flex;align-items:center;justify-content:center;flex:0 0 30px;letter-spacing:.02em}
+.ditem.sel .avatar{background:var(--cobalt);color:#fff}
+.avatar.lg{width:40px;height:40px;font-size:.8rem;flex:0 0 40px}
+.ditem .nm{font-weight:600;font-size:.8rem}
+.ditem .tm{font-size:.7rem;color:var(--ink2)}
+.ditem .loc{margin-left:auto;font-family:var(--mono);font-size:.8rem;font-weight:600;text-align:right}
+.ditem .loc small{display:block;font-size:.58rem;color:var(--ink3);font-weight:400}
+.d-head{display:flex;align-items:center;gap:12px}
+.dstats{display:flex;gap:20px;flex-wrap:wrap;margin-top:12px;font-size:.74rem;color:var(--ink2)}
+.dstats b{font-family:var(--mono);color:var(--ink);font-weight:600;font-size:.84rem;margin-right:4px}
+.dsec{margin-top:15px;border-top:1px solid var(--line-soft);padding-top:12px}
+.langstack{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:10px}
+.langstack i{display:block;height:100%}
+.drepo{display:grid;grid-template-columns:minmax(130px,1fr) 1fr 60px;gap:10px;align-items:center;margin-top:10px;font-size:.77rem}
+.drepo .bar{height:7px;border-radius:4px;background:var(--line-soft);overflow:hidden}
+.drepo .bar i{display:block;height:100%;background:var(--ink);border-radius:4px}
+.drepo .v{font-family:var(--mono);font-size:.72rem;text-align:right;color:var(--ink2)}
+.fitem{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-size:.77rem;line-height:1.45}
+.fitem .dt{font-family:var(--mono);font-size:.66rem;color:var(--ink3);flex:0 0 46px;margin-top:2px}
+.fitem .chip{margin-left:auto;flex:0 0 auto}
+
+/* project review */
+.delta{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-size:.77rem;line-height:1.45}
+.delta .chip{flex:0 0 auto;margin-top:1px}
+#venn svg{width:100%;height:auto;display:block;margin-top:8px}
+.vlab{font-size:11px;fill:var(--ink2)}
+.vnum{font-size:17px;font-weight:600;fill:var(--ink)}
+.vnum.big{font-size:21px}
+.vsub{font-family:var(--mono);font-size:9px;letter-spacing:.1em;fill:var(--ink3)}
+.vgrid{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:12px;margin-top:6px;text-align:center}
+.vgrid .l{font-size:.78rem;font-weight:600}
+.vgrid .c{font-size:.7rem;color:var(--ink2);margin-top:3px;line-height:1.45}
+.vgrid .mid .l{color:var(--cobalt-ink)}
+.vgrid .mid[data-rt]{cursor:pointer}
+.vgrid .mid[data-rt]:hover .l{text-decoration:underline;text-underline-offset:3px}
+.chip.rtc{cursor:pointer}
+.chip.rtc:hover{outline:1.5px solid var(--cobalt);outline-offset:1px}
+.rtrow{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line-soft)}
+.rtrow:first-child{border-top:none}
+.rtrow .sub{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px;font-size:.7rem;color:var(--ink2)}
+.rtrow .wl{font-family:var(--mono);font-size:.68rem;color:var(--ink2)}
+.sevdot.med{background:var(--med)} .sevdot.low{background:var(--low)}
+.uf{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line-soft)}
+.uf:first-child{border-top:none}
+.ufs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:5px;font-size:.72rem;color:var(--ink2)}
+.btn.small{padding:5px 11px;font-size:.7rem;border-radius:7px;flex:0 0 auto;margin-top:1px}
+.trio{grid-template-columns:repeat(3,1fr)}
+@media (max-width:1060px){.trio{grid-template-columns:1fr}}
+.quad{display:inline-flex;gap:9px;font-family:var(--mono);font-size:.74rem;font-variant-numeric:tabular-nums}
+.quad b{font-weight:600;position:relative;padding-left:11px}
+.quad b::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:7px;height:7px;border-radius:2px}
+.quad .qc::before{background:var(--crit)} .quad .qh::before{background:var(--high)}
+.quad .qm::before{background:var(--med)} .quad .ql::before{background:var(--low)}
+.quad .zero{color:var(--ink3);font-weight:400}
+.rlink{font-weight:600;font-size:.78rem;color:var(--ink);padding:0;text-align:left}
+.rlink:hover{color:var(--cobalt-ink);text-decoration:underline;text-underline-offset:3px}
+.scpill.na{background:transparent;border:1px dashed var(--line);color:#B6C0CC;text-decoration:line-through}
+.tgl.dis{opacity:.35;pointer-events:none}
+</style>
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const MN=['Jan','Feb','Mar','Apr','May','Jun'];
+
+/* ================= data ================= */
+const risk=[71,70,69,67,66,64,61,60,58,57,55,52,50,53,57,56,52,49,46,43,41,40,39,38];
+const riskDates=risk.map((_,i)=>{const d=new Date(2026,0,5);d.setDate(d.getDate()+i*7);return d;});
+const DAST_WK=14; // first full DAST sweep
+const opened=[1840,1620,1485,2010,1390,760], resolved=[920,1180,1610,1875,1955,1240];
+const sparks={
+  sca:[11800,11150,10400,10100,9500,9012],
+  sast:[3300,3050,2900,2750,2580,2455],
+  dast:[0,0,0,512,440,388],
+  lic:[940,870,790,700,615,562],
+  sec:[38,31,26,21,17,14]
+};
+const loc=[248,263,289,301,322,168];
+const langs=[['TypeScript',31],['Go',22],['Python',19],['Java',11],['Kotlin',6],['Terraform',5],['Other',6]];
+const funnelVals=[12431,3108,642,23,6];
+const funnelTips=['Raw scanner output','25% of all open findings','21% of deployed findings · corroborated by Defender runtime','3.6% of reachable findings','Paths reaching Tier 1 data'];
+
+/* attack paths */
+const NODES={
+  internet:{c:'entry',x:8,y:128,w:126,h:34,t:'Internet'},
+  partner:{c:'entry',x:8,y:300,w:126,h:34,t:'Partner network'},
+  pay:{c:'svc',x:254,y:64,w:176,h:34,t:'payments-gateway'},
+  papi:{c:'svc',x:254,y:122,w:176,h:34,t:'partner-api'},
+  vport:{c:'svc',x:254,y:180,w:176,h:34,t:'vendor-portal'},
+  bff:{c:'svc',x:254,y:238,w:176,h:34,t:'mobile-bff'},
+  dexp:{c:'svc',x:254,y:296,w:176,h:34,t:'data-export-svc'},
+  mlfs:{c:'svc',x:254,y:354,w:176,h:34,t:'ml-feature-store'},
+  pii:{c:'asset',x:518,y:80,w:154,h:40,t:'customer-pii-db',s:'Tier 1 · PII'},
+  vault:{c:'asset',x:518,y:150,w:154,h:40,t:'vault-tokens',s:'Tier 1 · secrets'},
+  meta:{c:'asset',x:518,y:220,w:154,h:40,t:'internal-metadata',s:'Tier 1 · cloud creds'},
+  sess:{c:'asset',x:518,y:290,w:154,h:40,t:'session-store',s:'Tier 1 · auth'},
+  fin:{c:'asset',x:518,y:354,w:154,h:40,t:'finance-s3',s:'Tier 1 · financial'}
+};
+const PATHS=[
+  {id:'AP-117',sev:'crit',e:'internet',s:'pay',a:'pii',title:'payments-gateway → customer PII',weak:'JWT validation bypass (CVE-2026-21847)',status:'Fix in review'},
+  {id:'AP-098',sev:'crit',e:'internet',s:'dexp',a:'fin',title:'data-export-svc → finance S3',weak:'Verified AWS key in repo history',status:'Key revoked, rotating'},
+  {id:'AP-130',sev:'crit',e:'internet',s:'vport',a:'vault',title:'vendor-portal → vault tokens',weak:'Auth middleware regression on admin route',status:'Hotfix rolling out'},
+  {id:'AP-103',sev:'crit',e:'internet',s:'papi',a:'meta',title:'partner-api → metadata service',weak:'SSRF in webhook fetcher',status:'Patch in staging'},
+  {id:'AP-126',sev:'high',e:'partner',s:'mlfs',a:'pii',title:'ml-feature-store → customer PII',weak:'Unsafe deserialization of partner uploads',status:'Input gate live, fix Jun 19'},
+  {id:'AP-121',sev:'high',e:'internet',s:'bff',a:'sess',title:'mobile-bff → session store',weak:'Outdated TLS library, session downgrade',status:'Upgrade this sprint'}
+];
+
+/* inventory: SCA, secrets and license scanning are always on; SAST/DAST per repo */
+const REPOS=[
+  {n:'payments-gateway',t:1,e:'Internet',d:'PII',o:'Payments',web:true,crit:2,high:9,risk:92,sast:true,dast:true,meta:true,sca:[2,11,96,188],secT:1,secV:1,lic:2},
+  {n:'partner-api',t:1,e:'Internet',d:'Financial',o:'Platform',web:true,crit:1,high:6,risk:84,sast:true,dast:true,meta:true,sca:[1,7,64,121],secT:0,secV:0,lic:1},
+  {n:'mobile-bff',t:1,e:'Internet',d:'PII',o:'Mobile',web:true,crit:1,high:5,risk:78,sast:true,dast:true,meta:true,sca:[1,6,58,97],secT:0,secV:0,lic:0},
+  {n:'vendor-portal',t:2,e:'Internet',d:'Internal',o:'Web',web:true,crit:1,high:4,risk:71,sast:true,dast:true,meta:true,sca:[1,5,41,88],secT:0,secV:0,lic:3},
+  {n:'data-export-svc',t:1,e:'Internal',d:'Financial',o:'Data & ML',web:false,crit:1,high:2,risk:66,sast:true,dast:false,meta:true,sca:[1,2,22,41],secT:1,secV:1,lic:0},
+  {n:'ml-feature-store',t:2,e:'Partner',d:'PII',o:'Data & ML',web:true,crit:1,high:3,risk:62,sast:true,dast:false,meta:true,sca:[1,4,33,72],secT:0,secV:0,lic:1},
+  {n:'ledger-core',t:1,e:'Internal',d:'Financial',o:'Platform',web:false,crit:0,high:3,risk:55,sast:true,dast:false,meta:true,sca:[0,3,32,66],secT:0,secV:0,lic:0},
+  {n:'auth-service',t:1,e:'Internet',d:'PII',o:'Platform',web:true,crit:0,high:2,risk:49,sast:true,dast:true,meta:true,sca:[0,2,18,40],secT:0,secV:0,lic:0},
+  {n:'infra-terraform',t:2,e:'Internal',d:'Internal',o:'Platform',web:false,crit:0,high:4,risk:41,sast:true,dast:false,meta:true,sca:[0,4,12,19],secT:1,secV:0,lic:0},
+  {n:'analytics-pipeline',t:3,e:'Internal',d:'Internal',o:'Data & ML',web:false,crit:0,high:1,risk:28,sast:false,dast:false,meta:true,sca:[0,1,14,28],secT:0,secV:0,lic:0},
+  {n:'docs-site',t:3,e:'Internet',d:'Public',o:'Web',web:true,crit:0,high:0,risk:12,sast:false,dast:true,meta:true,sca:[0,0,6,14],secT:0,secV:0,lic:0},
+  {n:'design-system',t:3,e:'Internal',d:'Internal',o:'Web',web:false,crit:0,high:0,risk:9,sast:false,dast:false,meta:true,sca:[0,0,4,9],secT:0,secV:0,lic:1},
+  {n:'legacy-batch-jobs',t:null,e:null,d:null,o:null,web:false,crit:1,high:3,risk:null,sast:false,dast:false,meta:false,sca:[1,3,26,49],secT:2,secV:1,lic:2},
+  {n:'growth-experiments',t:null,e:null,d:null,o:'Web',web:true,crit:0,high:2,risk:null,sast:false,dast:false,meta:false,sca:[0,2,11,22],secT:1,secV:0,lic:0},
+  {n:'hackweek-demos',t:null,e:null,d:null,o:null,web:false,crit:0,high:0,risk:null,sast:false,dast:false,meta:false,sca:[0,0,3,8],secT:0,secV:0,lic:0}
+];
+
+/* per-repo findings detail (TruffleHog, SCA, license) */
+const RDETAIL={
+ 'payments-gateway':{
+  secrets:[['Stripe API key (restricted)','src/config/payments.dev.ts · L84','Verified','Jun 2','crit','Active · revocation requested']],
+  sca:[
+   ['jsonwebtoken','8.5.1','9.0.2','CVE-2026-21847 · KEV','crit','cob','Auto-PR open #1582'],
+   ['next','14.1.3','14.2.8','CVE-2026-30412','crit','cob','Auto-PR open #1583'],
+   ['lodash','4.17.20','4.17.21','CVE-2021-23337','high','cob','Auto-PR staged'],
+   ['node-fetch','2.6.6','2.6.13','CVE-2022-0235','high','gray','Grouped upgrade']
+  ],
+  scaNote:'plus 284 mediums and lows grouped into 2 staged upgrade PRs.',
+  lic:[
+   ['chart-render-pro','GPL-3.0','crit','Denied','Replace with MIT alternative · SEC-1399'],
+   ['pdf-merge','LGPL-2.1','high','Flagged','Dynamic linking confirmed · allowed with notice']
+  ]},
+ 'data-export-svc':{
+  secrets:[['AWS access key pair','.github/workflows/export.yml · L42 (git history)','Verified','May 29','crit','Revoked · rotating (AP-098)']],
+  sca:[['openssl','3.2.1','3.2.4','CVE-2025-48121','crit','cob','Auto-PR open #1571']],
+  scaNote:'plus 64 mediums and lows in the next grouped upgrade.',
+  lic:[]},
+ 'legacy-batch-jobs':{
+  secrets:[
+   ['AWS access key pair','jobs/export/s3_sync.py · L17','Verified','Feb 11 (history sweep)','crit','Active · rotation in progress'],
+   ['Postgres connection string','batch/config.ini · L9','Unverified','Mar 3','gray','Open · validation queued']
+  ],
+  sca:[['log4j-core','2.14.1','2.24.3','CVE-2021-44228 · Log4Shell · KEV','crit','high','No owner · routed to Security']],
+  scaNote:'plus 75 mediums and lows pending ownership.',
+  lic:[
+   ['mysql-connector','GPL-2.0','crit','Denied','Replace or isolate · unassigned'],
+   ['report-gen','LGPL-3.0','high','Flagged','Linking review pending']
+  ]},
+ 'ml-feature-store':{
+  secrets:[],
+  sca:[['requests','2.31.0','2.32.3','CVE-2024-35195','high','gray','Exception EXC-31 · vendor SDK pin, expires Jun 20']],
+  scaNote:'plus 105 mediums and lows grouped into the quarterly upgrade.',
+  lic:[['fast-tokenize','LGPL-2.1','high','Flagged','Linking review complete · allowed']]},
+ 'vendor-portal':{
+  secrets:[],
+  sca:[['next','13.5.4','14.2.8','CVE-2026-30412','crit','cob','Auto-PR open #1590']],
+  scaNote:'plus 129 mediums and lows in staged upgrades.',
+  lic:[
+   ['rich-editor','AGPL-3.0','crit','Denied','Replacement selected · SEC-1411'],
+   ['icon-pack-x','CC-BY-NC','crit','Denied','Non-commercial clause · removing'],
+   ['grid-layout','LGPL-2.1','high','Flagged','Dynamic linking confirmed']
+  ]},
+ 'partner-api':{
+  secrets:[],
+  sca:[['openssl','3.2.1','3.2.4','CVE-2025-48121','crit','cob','Auto-PR open #1571']],
+  scaNote:'plus 185 mediums and lows in grouped upgrades.',
+  lic:[['soap-bridge','LGPL-2.1','high','Flagged','Linking review complete · allowed']]},
+ 'infra-terraform':{
+  secrets:[['Generic token in tfvars example','envs/dev/example.tfvars · L12','Unverified','Jun 1','gray','Open · likely placeholder, validation queued']],
+  sca:[],scaNote:'35 module findings grouped into the provider upgrade.',
+  lic:[]},
+ 'design-system':{
+  secrets:[],sca:[],scaNote:'13 mediums and lows, no action required this quarter.',
+  lic:[['font-foundry-pro','Proprietary EULA','high','Flagged','Seat license verified · usage within terms']]}
+};
+
+/* supply chain index */
+const LIBS={
+  'jsonwebtoken':{eco:'npm',latest:'9.0.2',
+    adv:{id:'CVE-2026-21847',txt:'signature validation bypass',range:'< 8.6.0',note:'drives attack path AP-117'},
+    rows:[['payments-gateway','8.5.1','Direct','vuln'],['checkout-web','8.5.1','Transitive','vuln'],['mobile-bff','8.7.0','Direct','old'],['partner-api','9.0.1','Direct','ok'],['vendor-portal','9.0.2','Direct','ok'],['auth-service','9.0.2','Direct','ok']],more:8},
+  'log4j-core':{eco:'maven',latest:'2.24.3',
+    adv:{id:'CVE-2021-44228',txt:'remote code execution (Log4Shell)',range:'< 2.17.0',note:'one legacy repo still affected'},
+    rows:[['ledger-core','2.24.3','Direct','ok'],['billing-batch','2.17.1','Direct','old'],['legacy-batch-jobs','2.14.1','Direct','vuln']],more:6},
+  'axios':{eco:'npm',latest:'1.7.9',adv:null,
+    rows:[['payments-gateway','1.7.9','Direct','ok'],['vendor-portal','1.7.9','Direct','ok'],['docs-site','1.7.9','Direct','ok'],['mobile-bff','1.6.8','Transitive','old'],['growth-experiments','1.4.0','Direct','old']],more:18},
+  'requests':{eco:'pypi',latest:'2.32.3',
+    adv:{id:'CVE-2024-35195',txt:'session verify bypass',range:'< 2.32.0'},
+    rows:[['ml-feature-store','2.31.0','Direct','vuln'],['analytics-pipeline','2.32.3','Direct','ok'],['data-export-svc','2.32.3','Direct','ok'],['hackweek-demos','2.19.0','Direct','old']],more:14},
+  'golang.org/x/crypto':{eco:'go',latest:'0.31.0',
+    adv:{id:'CVE-2024-45337',txt:'SSH public key auth bypass',range:'< 0.31.0'},
+    rows:[['partner-api','0.31.0','Direct','ok'],['ledger-core','0.31.0','Direct','ok'],['codeguard-control-plane','0.31.0','Direct','ok'],['tunnel-client','0.17.0','Direct','vuln']],more:3}
+};
+const QUICK=['axios','requests','jsonwebtoken','log4j-core','golang.org/x/crypto'];
+
+/* ================= helpers ================= */
+const fmt=n=>n.toLocaleString('en-US');
+const fd=d=>MN[d.getMonth()]+' '+d.getDate();
+function scale(v,d0,d1,r0,r1){return r0+(v-d0)/(d1-d0)*(r1-r0);}
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+/* ================= risk line chart ================= */
+function renderRisk(range){
+  const all=range==='90'?risk.slice(-13):risk, dates=range==='90'?riskDates.slice(-13):riskDates;
+  const W=700,H=225,L=34,R=46,T=18,B=26;
+  const y0=22,y1=75;
+  const X=i=>scale(i,0,all.length-1,L,W-R), Y=v=>scale(v,y0,y1,H-B,T);
+  let g='';
+  [30,40,50,60,70].forEach(v=>{g+=`<line class="gline" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${L-8}" y="${Y(v)+3}" text-anchor="end">${v}</text>`;});
+  g+=`<line x1="${L}" x2="${W-R}" y1="${Y(30)}" y2="${Y(30)}" stroke="#1F8A5D" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+  g+=`<text x="${W-R}" y="${Y(30)-6}" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="9.5" fill="#1F8A5D" letter-spacing=".08em">FY26 TARGET 30</text>`;
+  dates.forEach((d,i)=>{ if(d.getDate()<=7) g+=`<text class="tick" x="${X(i)}" y="${H-8}" text-anchor="middle">${MN[d.getMonth()]}</text>`; });
+  const pts=all.map((v,i)=>`${X(i)},${Y(v)}`).join(' ');
+  const area=`M${X(0)},${Y(all[0])} L${pts.split(' ').join(' L')} L${X(all.length-1)},${H-B} L${X(0)},${H-B} Z`;
+  g+=`<defs><linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B55C8" stop-opacity=".10"/><stop offset="1" stop-color="#2B55C8" stop-opacity="0"/></linearGradient></defs>`;
+  g+=`<path d="${area}" fill="url(#rg)"/>`;
+  g+=`<polyline points="${pts}" fill="none" stroke="#1F3E9C" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const ai=range==='90'?DAST_WK-(risk.length-13):DAST_WK;
+  if(ai>=0&&ai<all.length){
+    g+=`<line x1="${X(ai)}" x2="${X(ai)}" y1="${Y(all[ai])-10}" y2="${T+22}" stroke="#94A2B3" stroke-width="1" stroke-dasharray="2 3"/>`;
+    g+=`<text class="tick" x="${X(ai)}" y="${T+14}" text-anchor="middle" fill="#56657A">First full DAST sweep</text>`;
+  }
+  const li=all.length-1;
+  g+=`<circle cx="${X(li)}" cy="${Y(all[li])}" r="3.5" fill="#1F3E9C"/>`;
+  g+=`<text x="${X(li)+10}" y="${Y(all[li])+4}" font-size="13" font-weight="600" fill="#101D2E">${all[li]}</text>`;
+  all.forEach((v,i)=>{g+=`<circle cx="${X(i)}" cy="${Y(v)}" r="10" fill="transparent" data-tip="Week of ${fd(dates[i])} · index ${v}"/>`;});
+  $('#chart-risk').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Composite risk index trend">${g}</svg>`;
+}
+
+/* ================= grouped bars: opened vs resolved ================= */
+function renderOpenRes(){
+  const W=700,H=225,L=44,R=12,T=14,B=26,max=2100;
+  const slot=(W-L-R)/6;
+  const Y=v=>scale(v,0,max,H-B,T);
+  let g='';
+  [0,500,1000,1500,2000].forEach(v=>{g+=`<line class="gline" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${L-8}" y="${Y(v)+3}" text-anchor="end">${v>=1000?(v/1000)+'k':v}</text>`;});
+  for(let i=0;i<6;i++){
+    const cx=L+slot*i+slot/2, bw=24, gap=5;
+    g+=`<rect x="${cx-bw-gap/2}" y="${Y(opened[i])}" width="${bw}" height="${H-B-Y(opened[i])}" rx="3" fill="#A9B6C6" data-tip="${MN[i]} · ${fmt(opened[i])} opened"/>`;
+    g+=`<rect x="${cx+gap/2}" y="${Y(resolved[i])}" width="${bw}" height="${H-B-Y(resolved[i])}" rx="3" fill="#2B55C8" data-tip="${MN[i]} · ${fmt(resolved[i])} resolved"/>`;
+    g+=`<text class="tick" x="${cx}" y="${H-8}" text-anchor="middle">${MN[i]}${i===5?'*':''}</text>`;
+  }
+  g+=`<text class="tick" x="${W-R}" y="${H-8}" text-anchor="end">*month to date</text>`;
+  $('#chart-openres').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Findings opened versus resolved per month">${g}</svg>`;
+}
+
+/* ================= sparklines ================= */
+function renderSparks(){
+  $$('.spark').forEach(el=>{
+    const v=sparks[el.dataset.spark], W=150,H=34,P=3;
+    const mn=Math.min(...v),mx=Math.max(...v),rng=(mx-mn)||1;
+    const X=i=>scale(i,0,v.length-1,P,W-P), Y=x=>scale(x,mn,mx,H-P,P+4);
+    const pts=v.map((x,i)=>`${X(i)},${Y(x)}`).join(' ');
+    el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:34px"><polyline points="${pts}" fill="none" stroke="#8593A6" stroke-width="1.6" stroke-linejoin="round"/><circle cx="${X(v.length-1)}" cy="${Y(v[v.length-1])}" r="2.6" fill="#2B55C8"/></svg>`;
+  });
+}
+
+/* ================= LOC bars ================= */
+function renderLoc(){
+  const W=700,H=225,L=44,R=12,T=20,B=26,max=360;
+  const slot=(W-L-R)/6, Y=v=>scale(v,0,max,H-B,T);
+  let g='';
+  [0,100,200,300].forEach(v=>{g+=`<line class="gline" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${L-8}" y="${Y(v)+3}" text-anchor="end">${v}k</text>`;});
+  for(let i=0;i<6;i++){
+    const cx=L+slot*i+slot/2, bw=40, mtd=i===5;
+    g+=`<rect x="${cx-bw/2}" y="${Y(loc[i])}" width="${bw}" height="${H-B-Y(loc[i])}" rx="4" fill="#101D2E" opacity="${mtd?0.40:1}" data-tip="${MN[i]} · ${loc[i]}k net LOC${mtd?' (month to date)':''}"/>`;
+    g+=`<text x="${cx}" y="${Y(loc[i])-7}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="10.5" fill="#56657A">${loc[i]}k</text>`;
+    g+=`<text class="tick" x="${cx}" y="${H-8}" text-anchor="middle">${MN[i]}${mtd?'*':''}</text>`;
+  }
+  $('#chart-loc').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Net lines of code per month">${g}</svg>`;
+}
+
+/* ================= language bars ================= */
+function renderLang(){
+  const mx=langs[0][1];
+  $('#chart-lang').innerHTML=langs.map(([n,p])=>
+    `<div class="langrow"><span>${n}</span><span class="bar"><i style="width:${p/mx*100}%"></i></span><span class="pct">${p}%</span></div>`).join('');
+}
+
+/* ================= funnel ================= */
+function renderFunnel(){
+  const W=1000,H=190,CY=95,seg=W/5;
+  const lg=Math.log10, mn=lg(funnelVals[4]), mx=lg(funnelVals[0]);
+  const hOf=v=>26+(lg(v)-mn)/(mx-mn)*122;
+  const hs=funnelVals.map(hOf); hs.push(hs[4]);
+  const xs=[0,seg,2*seg,3*seg,4*seg,W];
+  let top='M'+xs[0]+','+(CY-hs[0]/2), bot='L'+xs[5]+','+(CY+hs[5]/2);
+  for(let i=1;i<=5;i++) top+=` C${xs[i-1]+70},${CY-hs[i-1]/2} ${xs[i]-70},${CY-hs[i]/2} ${xs[i]},${CY-hs[i]/2}`;
+  for(let i=4;i>=0;i--) bot+=` C${xs[i+1]-70},${CY+hs[i+1]/2} ${xs[i]+70},${CY+hs[i]/2} ${xs[i]},${CY+hs[i]/2}`;
+  const path=top+' '+bot+' Z';
+  let g=`<defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1F3252"/><stop offset="1" stop-color="#2B55C8"/></linearGradient><clipPath id="fc"><path d="${path}"/></clipPath></defs>`;
+  g+=`<path d="${path}" fill="url(#fg)"/>`;
+  for(let i=1;i<5;i++) g+=`<line x1="${xs[i]}" x2="${xs[i]}" y1="0" y2="${H}" stroke="#fff" stroke-opacity=".45" stroke-width="1" clip-path="url(#fc)"/>`;
+  funnelVals.forEach((v,i)=>{g+=`<rect x="${xs[i]}" y="0" width="${seg}" height="${H}" fill="transparent" data-tip="${fmt(v)} · ${funnelTips[i]}"/>`;});
+  $('#funnel').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Findings funnel from raw output to actionable">${g}</svg>`;
+}
+
+/* ================= attack path graph ================= */
+function nodeSvg(id,n){
+  const cy=n.y, x=n.x;
+  let txt=`<text x="${x+n.w/2}" y="${cy+(n.s?-1:4)}" text-anchor="middle">${n.t}</text>`;
+  if(n.s) txt+=`<text class="sub" x="${x+n.w/2}" y="${cy+12}" text-anchor="middle">${n.s}</text>`;
+  return `<g class="gnode" data-n="${id}"><rect x="${x}" y="${cy-n.h/2}" width="${n.w}" height="${n.h}" rx="8"/>${txt}</g>`;
+}
+function link(x1,y1,x2,y2,ap){
+  const dx=Math.min(64,(x2-x1)/2);
+  return `<path class="aplink" data-ap="${ap}" d="M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}"/>`;
+}
+function renderGraph(){
+  let links='';
+  PATHS.forEach(p=>{
+    const e=NODES[p.e],s=NODES[p.s],a=NODES[p.a];
+    links+=link(e.x+e.w,e.y,s.x,s.y,p.id)+link(s.x+s.w,s.y,a.x,a.y,p.id);
+  });
+  let nodes=''; Object.entries(NODES).forEach(([id,n])=>nodes+=nodeSvg(id,n));
+  const heads=`<text class="colhead" x="8" y="18">Entry</text><text class="colhead" x="254" y="18">Exposed service</text><text class="colhead" x="518" y="18">Data reached</text>`;
+  $('#apgraph').innerHTML=`<svg viewBox="0 0 680 392" role="img" aria-label="Attack path trace">${heads}${links}${nodes}</svg>`;
+}
+function renderPathList(){
+  $('#plist').innerHTML=PATHS.map(p=>
+    `<button class="pitem" data-ap="${p.id}"><span class="sevdot ${p.sev}"></span><span class="apid">${p.id}</span><span class="t"><b>${p.title}</b><span>${p.weak} · ${p.status}</span></span></button>`).join('');
+}
+function selectPath(id){
+  const p=PATHS.find(x=>x.id===id);
+  $$('.pitem').forEach(b=>b.classList.toggle('sel',b.dataset.ap===id));
+  $$('.aplink').forEach(l=>l.classList.toggle('hot',l.dataset.ap===id));
+  $$('.gnode').forEach(n=>{
+    const nid=n.dataset.n, on=[p.e,p.s,p.a].includes(nid);
+    n.classList.toggle('dim',!on);
+    n.classList.toggle('hot',on&&nid!==p.a);
+    n.classList.toggle('tgt',nid===p.a);
+  });
+  $('#trace-sub').innerHTML=`<b>${p.id}</b> · ${p.weak} · status: ${p.status.toLowerCase()}`;
+}
+
+/* ================= inventory ================= */
+const FILTERS={all:r=>true,t1:r=>r.t===1,inet:r=>r.e==='Internet',pii:r=>r.d==='PII',crit:r=>r.crit>0,nometa:r=>!r.meta,noown:r=>!r.o};
+let curF='all';
+const GEAR=`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33h.09a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v.09a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>`;
+const missChip=`<span class="chip miss">Not set</span>`;
+function tierChip(t){return t===1?`<span class="chip" style="background:#101D2E;color:#fff">Tier 1</span>`:`<span class="chip gray">Tier ${t}</span>`;}
+function expChip(e){return e==='Internet'?`<span class="chip cob">Internet</span>`:e==='Partner'?`<span class="chip high">Partner</span>`:`<span class="chip gray">Internal</span>`;}
+function dataChip(d){return d==='PII'?`<span class="chip crit">PII</span>`:d==='Financial'?`<span class="chip high">Financial</span>`:d==='Public'?`<span class="chip good">Public</span>`:`<span class="chip gray">Internal</span>`;}
+function scPill(name,on,na){if(na)return `<span class="scpill na" data-tip="No HTTP surface · ${name} not applicable">${name}</span>`;return `<span class="scpill ${on?'on':'off'}" data-tip="${name} ${on?'enabled':'disabled'}">${name}</span>`;}
+function quad(s){return `<span class="quad"><b class="qc${s[0]?'':' zero'}">${s[0]}</b><b class="qh${s[1]?'':' zero'}">${s[1]}</b><b class="qm${s[2]?'':' zero'}">${s[2]}</b><b class="ql${s[3]?'':' zero'}">${s[3]}</b></span>`;}
+function renderInventory(f){
+  curF=f;
+  const list=REPOS.map((r,i)=>({r,i})).filter(o=>FILTERS[f](o.r));
+  $('#inv-body').innerHTML=list.map(({r,i})=>{
+    const col=r.risk>=70?'var(--crit)':r.risk>=50?'var(--high)':'var(--low)';
+    const riskCell=r.meta
+      ?`<span class="riskbar"><span class="tr"><i style="width:${r.risk}%;background:${col}"></i></span><span class="mono" style="font-size:.7rem;color:var(--ink2)">${r.risk}</span></span>`
+      :`<span class="chip miss" data-tip="Risk scoring requires metadata">Unscored</span>`;
+    const ownerLine=r.o?`<div style="font-size:.66rem;color:var(--ink3);margin-top:1px">${r.o}</div>`:`<div style="font-size:.66rem;color:var(--high);margin-top:1px;font-weight:600">No owner</div>`;
+    const ctx=r.meta?`<span style="display:flex;gap:4px;flex-wrap:wrap">${tierChip(r.t)}${expChip(r.e)}${dataChip(r.d)}</span>`:missChip;
+    const sec=r.secV>0?`<span class="chip crit">${r.secV} verified</span>`:r.secT>0?`<span class="mono" style="font-size:.74rem;font-weight:600">${r.secT}</span>`:`<span style="color:var(--ink3);font-family:var(--mono);font-size:.74rem">0</span>`;
+    const lic=r.lic>0?`<span class="chip high">${r.lic}</span>`:`<span style="color:var(--ink3);font-family:var(--mono);font-size:.74rem">0</span>`;
+    return `<tr>
+      <td><button class="rlink" data-r="${i}">${r.n}</button>${ownerLine}</td>
+      <td>${ctx}</td>
+      <td>${scPill('SAST',r.sast)}${scPill('DAST',r.dast,!r.web)}</td>
+      <td>${quad(r.sca)}</td>
+      <td>${sec}</td>
+      <td>${lic}</td>
+      <td>${riskCell}</td>
+      <td style="text-align:right"><button class="gear" data-i="${i}" aria-label="Settings for ${r.n}">${GEAR}</button></td>
+    </tr>`;
+  }).join('');
+  $('#fcount').textContent=list.length+' shown · 179 total';
+}
+
+/* ================= repo detail ================= */
+let curRepo=null;
+function emptyRow(msg){return `<div class="more-note" style="margin-top:12px">${msg}</div>`;}
+function openRepo(i){
+  curRepo=i;
+  const r=REPOS[i], d=RDETAIL[r.n]||{secrets:[],sca:[],lic:[]};
+  const scaSum=r.sca[0]+r.sca[1]+r.sca[2]+r.sca[3];
+  const ctx=r.meta?`${tierChip(r.t)}${expChip(r.e)}${dataChip(r.d)}`:missChip;
+  const secrets=d.secrets.length?`<table class="tbl"><thead><tr><th>Type</th><th>Location</th><th>Verified</th><th>First seen</th><th>Status</th></tr></thead><tbody>${
+    d.secrets.map(s=>`<tr><td style="font-weight:600;font-size:.76rem">${s[0]}</td><td class="mono" style="font-size:.72rem">${s[1]}</td><td>${s[2]==='Verified'?'<span class="chip crit">Verified</span>':'<span class="chip gray">Unverified</span>'}</td><td style="font-size:.74rem;color:var(--ink2)">${s[3]}</td><td><span class="chip ${s[4]}">${s[5]}</span></td></tr>`).join('')
+  }</tbody></table>`:emptyRow('No secrets detected. Full git history scanned on every sweep.');
+  const sevCh=s=>s==='crit'?'<span class="chip crit">Critical</span>':s==='high'?'<span class="chip high">High</span>':'<span class="chip gray">Medium</span>';
+  const sca=d.sca.length?`<table class="tbl"><thead><tr><th>Package</th><th>Installed</th><th>Recommended</th><th>Advisory</th><th>Severity</th><th>Fix</th></tr></thead><tbody>${
+    d.sca.map(s=>`<tr><td style="font-weight:600;font-size:.76rem;font-family:var(--mono)">${s[0]}</td><td class="mono" style="font-size:.72rem">${s[1]}</td><td class="mono" style="font-size:.72rem;color:var(--good);font-weight:600">${s[2]}</td><td class="mono" style="font-size:.7rem;color:var(--ink2)">${s[3]}</td><td>${sevCh(s[4])}</td><td><span class="chip ${s[5]}">${s[6]}</span></td></tr>`).join('')
+  }</tbody></table>${d.scaNote?`<div class="more-note">${d.scaNote}</div>`:''}`:emptyRow(d.scaNote||'No criticals or highs open. Mediums and lows ride the grouped upgrade train.');
+  const lic=d.lic.length?`<table class="tbl"><thead><tr><th>Package</th><th>License</th><th>Policy</th><th>Resolution</th></tr></thead><tbody>${
+    d.lic.map(l=>`<tr><td style="font-weight:600;font-size:.76rem;font-family:var(--mono)">${l[0]}</td><td class="mono" style="font-size:.74rem">${l[1]}</td><td><span class="chip ${l[2]}">${l[3]}</span></td><td style="font-size:.74rem">${l[4]}</td></tr>`).join('')
+  }</tbody></table>`:emptyRow('No license conflicts. Every dependency license is checked against policy on each sweep.');
+  $('#inv-detail').innerHTML=`
+    <div class="panel" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <button class="btn ghost small" id="inv-back">&#8592; Inventory</button>
+        <div><div class="panel-title" style="font-size:1.02rem">${r.n}</div><div class="panel-sub">${r.o?'Owned by '+r.o:'No owner · routed to Security'} · last scanned today 06:00</div></div>
+        <span style="margin-left:auto;display:flex;gap:5px;flex-wrap:wrap;align-items:center">${ctx}${scPill('SAST',r.sast)}${scPill('DAST',r.dast,!r.web)}</span>
+        <button class="gear" data-i="${i}" aria-label="Settings for ${r.n}">${GEAR}</button>
+      </div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="eyebrow">Risk score</div><div class="num">${r.meta?r.risk:'·'}</div><div class="ctx">${r.meta?'<span>findings · exposure · data criticality</span>':'<span class="chip miss">needs metadata</span>'}</div></div>
+      <div class="kpi"><div class="eyebrow">SCA open · ${fmt(scaSum)}</div><div style="margin-top:14px">${quad(r.sca)}</div><div class="ctx" style="margin-top:10px"><span>critical · high · medium · low</span></div></div>
+      <div class="kpi"><div class="eyebrow">Secrets</div><div class="num">${r.secT}</div><div class="ctx">${r.secV>0?`<span class="chip crit">${r.secV} verified active</span>`:'<span class="chip good">none verified</span>'}</div></div>
+      <div class="kpi"><div class="eyebrow">License violations</div><div class="num">${r.lic}</div><div class="ctx">${r.lic>0?'<span class="chip high">policy conflicts</span>':'<span class="chip good">clear</span>'}</div></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-head"><div><div class="panel-title">Secrets</div><div class="panel-sub">Detected by TruffleHog on every push, plus full-history sweeps. Verified means the credential authenticated against its provider.</div></div></div>
+      ${secrets}
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-head"><div><div class="panel-title">SCA vulnerabilities</div><div class="panel-sub">Installed against recommended, direct and transitive, with the fix path</div></div></div>
+      ${sca}
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-head"><div><div class="panel-title">License obligations</div><div class="panel-sub">Per-dependency licenses from manifests and the SBOM, evaluated against policy: copyleft denied for distributed code, weak copyleft flagged for linking review</div></div></div>
+      ${lic}
+    </div>`;
+  $('#inv-main').style.display='none';
+  $('#inv-detail').style.display='block';
+}
+function closeRepo(){curRepo=null;$('#inv-detail').style.display='none';$('#inv-main').style.display='block';}
+document.addEventListener('click',e=>{
+  const l=e.target.closest('.rlink');if(l){openRepo(+l.dataset.r);return;}
+  if(e.target.closest('#inv-back'))closeRepo();
+});
+
+/* ================= heat map ================= */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const SYN_SCORED=[],SYN_UNS=[];
+(function genSyn(){
+  const rnd=mulberry32(7);
+  const p1=['svc','api','web','job','etl','infra','lib','tool','app','data','ops','edge'];
+  const p2=['billing','catalog','search','notify','ingest','report','audit','sync','profile','orders','metrics','events','export','import','cache','queue','feed','config','inventory','session','media','geo','pricing','review','wallet'];
+  const taken=new Set(REPOS.map(r=>r.n)),names=[];
+  while(names.length<164){
+    const n=p1[Math.floor(rnd()*p1.length)]+'-'+p2[Math.floor(rnd()*p2.length)]+(rnd()<.4?'-'+Math.floor(rnd()*9+1):'');
+    if(!taken.has(n)){taken.add(n);names.push(n);}
+  }
+  names.forEach((n,i)=>{
+    if(i<144) SYN_SCORED.push({n,risk:Math.min(68,Math.floor(4+64*Math.pow(rnd(),2.4)))});
+    else SYN_UNS.push(n);
+  });
+})();
+function heatColor(r){return r>=70?'#C23B33':r>=50?'#D08433':r>=30?'#D9BC4F':'#A9CBB7';}
+function renderHeat(){
+  const scored=REPOS.filter(r=>r.meta).map(r=>({n:r.n,risk:r.risk})).concat(SYN_SCORED).sort((a,b)=>b.risk-a.risk);
+  const uns=REPOS.filter(r=>!r.meta).map(r=>r.n).concat(SYN_UNS);
+  let h=scored.map(t=>`<span class="hmt" style="background:${heatColor(t.risk)}" data-tip="${t.n} · risk ${t.risk}"></span>`).join('');
+  h+=uns.map(n=>`<span class="hmt uns" data-tip="${n} · no metadata, unscored"></span>`).join('');
+  $('#hm').innerHTML=h;
+  $('#hm-leg').innerHTML=
+    `<span><i class="sw2" style="background:#C23B33"></i>Critical attention · 70+</span>`+
+    `<span><i class="sw2" style="background:#D08433"></i>Elevated · 50 to 69</span>`+
+    `<span><i class="sw2" style="background:#D9BC4F"></i>Moderate · 30 to 49</span>`+
+    `<span><i class="sw2" style="background:#A9CBB7"></i>Low · under 30</span>`+
+    `<span><i class="sw2" style="background:#fff;border:1.5px dashed #C7D0DB;box-sizing:border-box"></i>Unscored · no metadata</span>`;
+  const nCrit=scored.filter(t=>t.risk>=70).length;
+  $('#hm-insight').innerHTML=`Risk is concentrated: <b>${nCrit} repositories sit in the critical band</b> and all are on tracked attack paths. ${uns.length} repositories are unscored until owners add metadata.`;
+}
+
+/* ================= repo settings modal ================= */
+let editIdx=null;
+function setTgl(sel,on){const t=$(sel);t.classList.toggle('on',!!on);t.setAttribute('aria-checked',!!on);}
+function openSettings(i){
+  editIdx=i;const r=REPOS[i];
+  $('#m-title').textContent=r.n;
+  setTgl('#t-sast',r.sast);setTgl('#t-dast',r.dast&&r.web);
+  $('#t-dast').classList.toggle('dis',!r.web);
+  $('#dast-note').style.display=r.web?'none':'block';
+  $('#s-tier').value=r.t||'';$('#s-exp').value=r.e||'';$('#s-data').value=r.d||'';$('#s-owner').value=r.o||'';
+  $('#modal-back').style.display='flex';
+}
+function closeModal(){$('#modal-back').style.display='none';editIdx=null;}
+$('#t-sast').addEventListener('click',e=>{const t=e.currentTarget;setTgl('#t-sast',!t.classList.contains('on'));});
+$('#t-dast').addEventListener('click',e=>{const t=e.currentTarget;setTgl('#t-dast',!t.classList.contains('on'));});
+$('#m-close').addEventListener('click',closeModal);
+$('#m-cancel').addEventListener('click',closeModal);
+$('#modal-back').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeRtModal();}});
+$('#m-save').addEventListener('click',()=>{
+  if(editIdx===null)return;
+  const r=REPOS[editIdx];
+  r.sast=$('#t-sast').classList.contains('on');
+  r.dast=r.web&&$('#t-dast').classList.contains('on');
+  const t=$('#s-tier').value,e=$('#s-exp').value,d=$('#s-data').value;
+  r.t=t?+t:null; r.e=e||null; r.d=d||null; r.o=$('#s-owner').value||null;
+  r.meta=!!(r.t&&r.e&&r.d);
+  if(r.meta&&r.risk===null) r.risk=Math.min(95,20+r.crit*25+r.high*4);
+  if(!r.meta) r.risk=null;
+  closeModal();
+  renderInventory(curF);renderHeat();
+  if(curRepo!==null)openRepo(curRepo);
+});
+
+/* ================= supply chain ================= */
+function statusChip(s){return s==='vuln'?`<span class="chip crit">Vulnerable</span>`:s==='old'?`<span class="chip gray">Outdated</span>`:`<span class="chip good">Current</span>`;}
+function renderLib(name){
+  const L=LIBS[name];if(!L)return;
+  const total=L.rows.length+(L.more||0);
+  const versions=new Set(L.rows.map(r=>r[1])).size;
+  const vuln=L.rows.filter(r=>r[3]==='vuln').length;
+  const sum=`<span class="chip gray">${total} repos</span> <span class="chip gray">${versions}+ versions</span> ${vuln?`<span class="chip crit">${vuln} vulnerable</span>`:`<span class="chip good">none vulnerable</span>`}`;
+  const adv=L.adv?`<div class="advisory"><span class="tag">Advisory</span><span><b>${L.adv.id}</b> · ${L.adv.txt} · affects ${L.adv.range}${L.adv.note?' · '+L.adv.note:''}</span></div>`:'';
+  const rows=L.rows.map(r=>`<tr><td class="repo-name">${r[0]}</td><td class="num" style="text-align:left">${r[1]}</td><td style="color:var(--ink2)">${r[2]}</td><td>${statusChip(r[3])}</td></tr>`).join('');
+  $('#lib-result').innerHTML=`<div class="panel" style="margin-top:16px">
+    <div class="panel-head"><div><div class="panel-title mono">${esc(name)}</div><div class="panel-sub">${L.eco} · latest ${L.latest}</div></div><div>${sum}</div></div>
+    ${adv}
+    <table class="tbl"><thead><tr><th>Repository</th><th>Version</th><th>Dependency</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>
+    ${L.more?`<div class="more-note">and ${L.more} more repositories on current versions.</div>`:''}
+  </div>`;
+}
+function selectLib(name){
+  $('#lib-input').value=name;
+  $('#lib-sugg').classList.remove('show');
+  renderLib(name);
+}
+function renderQuick(){
+  const q=$('#lib-quick');
+  QUICK.forEach(n=>{
+    const total=LIBS[n].rows.length+(LIBS[n].more||0);
+    const b=document.createElement('button');b.className='qbtn';b.textContent=`${n} · ${total}`;
+    b.addEventListener('click',()=>selectLib(n));q.appendChild(b);
+  });
+}
+const libInput=$('#lib-input'),libSugg=$('#lib-sugg');
+libInput.addEventListener('input',()=>{
+  const q=libInput.value.trim().toLowerCase();
+  if(!q){libSugg.classList.remove('show');return;}
+  const m=Object.keys(LIBS).filter(k=>k.toLowerCase().includes(q));
+  if(!m.length){libSugg.innerHTML=`<div class="sugg-item" style="color:var(--ink3)">No match in the index for "${esc(q)}"</div>`;libSugg.classList.add('show');return;}
+  libSugg.innerHTML=m.map(k=>{
+    const total=LIBS[k].rows.length+(LIBS[k].more||0);
+    return `<button class="sugg-item" data-lib="${esc(k)}"><span>${esc(k)}</span><span class="e">${LIBS[k].eco} · ${total} repos</span></button>`;
+  }).join('');
+  libSugg.classList.add('show');
+});
+libInput.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+    const q=libInput.value.trim().toLowerCase();
+    const m=Object.keys(LIBS).filter(k=>k.toLowerCase().includes(q));
+    if(m.length)selectLib(m[0]);
+  }
+});
+libSugg.addEventListener('click',e=>{const b=e.target.closest('[data-lib]');if(b)selectLib(b.dataset.lib);});
+document.addEventListener('click',e=>{if(!e.target.closest('.supply-search'))libSugg.classList.remove('show');});
+
+/* ================= top contributors ================= */
+const LANGCOL={TypeScript:'#2B55C8',JavaScript:'#B89B2A',Go:'#2E8F8A',Python:'#7C5CBF',Kotlin:'#C97B22',Swift:'#C2604F',SQL:'#94A2B3',HCL:'#6B7C93',Shell:'#8593A6',CSS:'#5B8DEF'};
+const DEVS=[
+ {id:'ps',name:'Priya Sharma',team:'Payments',loc:'14.2k',commits:96,prs:38,reviews:87,
+  langs:[['TypeScript',64],['Go',22],['SQL',14]],
+  repos:[['payments-gateway',9800],['checkout-web',3100],['ledger-core',1300]],
+  focus:[
+   ['Jun 10','Shipped the JWT validation fix behind attack path AP-117, now in review','crit','AP-117'],
+   ['Jun 4','Reworked checkout idempotency and retired 3 legacy endpoints'],
+   ['May 28','Top reviewer in the payments group this period']
+  ]},
+ {id:'dc',name:'Daniel Cho',team:'Platform',loc:'12.6k',commits:81,prs:29,reviews:64,
+  langs:[['Go',78],['HCL',15],['Shell',7]],
+  repos:[['ledger-core',7400],['infra-terraform',3200],['partner-api',2000]],
+  focus:[
+   ['Jun 9','Moved CI to workload identity and removed 14 static credentials','good','Hardening'],
+   ['Jun 2','Rewrote the ledger reconciliation engine, 31% faster close'],
+   ['May 26','Authored the SSRF patch for partner-api, now in staging','crit','AP-103']
+  ]},
+ {id:'ms',name:'Maria Santos',team:'Mobile',loc:'11.9k',commits:74,prs:33,reviews:41,
+  langs:[['Kotlin',70],['TypeScript',21],['Swift',9]],
+  repos:[['mobile-bff',6900],['mobile-app',4000],['design-system',1000]],
+  focus:[
+   ['Jun 11','Scheduled the TLS library upgrade that resolves AP-121 this sprint','high','AP-121'],
+   ['Jun 3','Cut mobile cold start by 22% through BFF response shaping'],
+   ['May 22','Brought design-system adoption in mobile to 90%']
+  ]},
+ {id:'tr',name:'Tomás Rivera',team:'Data & ML',loc:'10.3k',commits:68,prs:24,reviews:38,
+  langs:[['Python',81],['SQL',12],['Go',7]],
+  repos:[['ml-feature-store',5500],['analytics-pipeline',3600],['data-export-svc',1200]],
+  focus:[
+   ['Jun 8','Deployed the input gate mitigating AP-126 ahead of the full fix','high','AP-126'],
+   ['Jun 1','Migrated the feature store to the new offline format, 40% cheaper'],
+   ['May 24','Closed 6 SCA highs in analytics-pipeline in a single upgrade pass']
+  ]},
+ {id:'ab',name:'Aisha Bello',team:'Web',loc:'9.1k',commits:59,prs:27,reviews:52,
+  langs:[['TypeScript',72],['JavaScript',16],['CSS',12]],
+  repos:[['vendor-portal',4200],['growth-experiments',3300],['docs-site',1600]],
+  focus:[
+   ['Jun 11','Paired with security on the vendor-portal auth hotfix','crit','AP-130'],
+   ['Jun 5','Consolidated growth experiments into a single flag service'],
+   ['May 27','Cleared all remaining license conflicts in web repos']
+  ]}
+];
+const initials=n=>n.split(' ').map(w=>w[0]).join('');
+function renderDevList(){
+  $('#dlist').innerHTML=DEVS.map(d=>
+    `<button class="ditem" data-dev="${d.id}"><span class="avatar">${initials(d.name)}</span><span><span class="nm">${d.name}</span><br><span class="tm">${d.team} · ${d.commits} commits</span></span><span class="loc">+${d.loc}<small>net LOC 30d</small></span></button>`).join('');
+}
+function renderDevDetail(d){
+  const langBar=d.langs.map(([l,p])=>`<i style="width:${p}%;background:${LANGCOL[l]||'#94A2B3'}" data-tip="${l} · ${p}%"></i>`).join('');
+  const langLeg=d.langs.map(([l,p])=>`<span><i class="sw" style="background:${LANGCOL[l]||'#94A2B3'}"></i>${l} ${p}%</span>`).join('');
+  const total=d.repos.reduce((a,r)=>a+r[1],0);
+  const repos=d.repos.map(([n,v])=>`<div class="drepo"><span class="repo-name">${n}</span><span class="bar"><i style="width:${(v/total*100).toFixed(1)}%"></i></span><span class="v">+${(v/1000).toFixed(1)}k</span></div>`).join('');
+  const focus=d.focus.map(f=>`<div class="fitem"><span class="dt">${f[0]}</span><span>${f[1]}</span>${f[2]?`<span class="chip ${f[2]}">${f[3]}</span>`:''}</div>`).join('');
+  $('#dev-detail').innerHTML=`
+    <div class="d-head"><div class="avatar lg">${initials(d.name)}</div><div><div class="panel-title">${d.name}</div><div class="panel-sub">${d.team} group</div></div></div>
+    <div class="dstats"><span><b>+${d.loc}</b>net LOC</span><span><b>${d.commits}</b>commits</span><span><b>${d.prs}</b>PRs merged</span><span><b>${d.reviews}</b>reviews</span></div>
+    <div class="dsec"><div class="eyebrow">Languages</div><div class="langstack">${langBar}</div><div class="legend">${langLeg}</div></div>
+    <div class="dsec"><div class="eyebrow">Where the code landed</div>${repos}</div>
+    <div class="dsec"><div class="eyebrow">Recent focus</div>${focus}</div>`;
+}
+function selectDev(id){
+  $$('.ditem').forEach(b=>b.classList.toggle('sel',b.dataset.dev===id));
+  renderDevDetail(DEVS.find(d=>d.id===id));
+}
+$('#dlist').addEventListener('click',e=>{const b=e.target.closest('.ditem');if(b)selectDev(b.dataset.dev);});
+
+/* ================= project review ================= */
+const PROJECTS={
+ atlas:{name:'Atlas Payments',review:'Jun 18',last:'May 21',
+  kpi:[['Project risk index','54','good','▼ 12 since last review'],['Open criticals','4','crit','2 confirmed in runtime'],['Open attack paths','2','crit','AP-117 · AP-103'],['Runtime confirmed','42','gray','of 212 reachable findings']],
+  deltas:[['good','Improved','9 criticals closed, including both checkout JWT issues'],['crit','New risk','Attack path AP-117 opened Jun 6, fix in review'],['good','Improved','DAST enabled on checkout-web and partner-api']],
+  repos:[['payments-gateway','Internet',2,9,92],['partner-api','Internet',1,6,84],['checkout-web','Internet',1,4,58],['ledger-core','Internal',0,3,55]],
+  venn:{code:212,run:165,both:42,exp:2},
+  insight:'20% of reachable findings in this project are <b>confirmed running</b>. Two sit on attack path AP-117 and are internet-exposed.',
+  findings:[
+   {t:'CVE-2026-21847 · jsonwebtoken 8.5.1',repo:'payments-gateway',sev:'crit',why:[['crit','AP-117'],['crit','KEV','CISA Known Exploited · SLA halved'],['cob','Runtime confirmed','aks-prod-east · payments/pay-api · running image, exposed endpoint']],tk:{id:'SEC-1421',st:'rev',owner:'P. Sharma',upd:'1d ago'}},
+   {t:'SSRF in webhook fetcher',repo:'partner-api',sev:'crit',why:[['crit','AP-103']],tk:{id:'SEC-1408',st:'prog',owner:'D. Cho',upd:'2d ago'}},
+   {t:'CVE-2025-48121 · openssl 3.2.1',repo:'partner-api',sev:'high',why:[['cob','Runtime confirmed','aks-prod-east · partners/papi · running image']],tk:{id:'SEC-1396',st:'prog',owner:'D. Cho',upd:'3d ago'}},
+   {t:'CVE-2025-31099 · debian base image',repo:'ledger-core',sev:'med',why:[['cob','Runtime confirmed','aks-prod-east · ledger/core · running image']],tk:null},
+   {t:'Hardcoded test credential',repo:'checkout-web',sev:'high',why:[['high','Secret scanning']],tk:null}
+  ]},
+ mobile:{name:'Mobile',review:'Jun 24',last:'May 27',
+  kpi:[['Project risk index','41','good','▼ 6 since last review'],['Open criticals','1','crit','1 confirmed in runtime'],['Open attack paths','1','high','AP-121'],['Runtime confirmed','18','gray','of 96 reachable findings']],
+  deltas:[['good','Improved','TLS upgrade scheduled this sprint, resolves AP-121'],['crit','New risk','1 verified secret found in mobile-app, revoked same day'],['good','Improved','No new highs despite the cold start rework']],
+  repos:[['mobile-bff','Internet',1,5,78],['mobile-app','Internal',0,3,44],['design-system','Internal',0,0,9]],
+  venn:{code:96,run:71,both:18,exp:1},
+  insight:'19% confirmed running. The TLS finding on mobile-bff is the <b>only internet-exposed item</b> in this project.',
+  findings:[
+   {t:'Outdated TLS library, session downgrade',repo:'mobile-bff',sev:'high',why:[['high','AP-121'],['cob','Runtime confirmed','aks-prod-west · mobile/bff · running image, exposed endpoint']],tk:{id:'SEC-1415',st:'prog',owner:'M. Santos',upd:'1d ago'}},
+   {t:'Verified secret in mobile-app',repo:'mobile-app',sev:'crit',why:[['high','Secret scanning']],tk:{id:'SEC-1390',st:'done',owner:'M. Santos',upd:'9d ago'}},
+   {t:'CVE-2024-9143 · openssl base',repo:'mobile-app',sev:'med',why:[['cob','Runtime confirmed','aks-prod-west · mobile/app-api · running image']],tk:null}
+  ]},
+ data:{name:'Data Platform',review:'Jun 20',last:'May 14',
+  kpi:[['Project risk index','47','good','▼ 9 since last review'],['Open criticals','2','crit','1 confirmed in runtime'],['Open attack paths','2','crit','AP-126 · AP-098'],['Runtime confirmed','27','gray','of 124 reachable findings']],
+  deltas:[['good','Improved','Input gate live for AP-126 ahead of the full fix'],['crit','New risk','Verified AWS key in data-export-svc history (AP-098), rotation in progress'],['good','Improved','analytics-pipeline cleared 6 SCA highs in one upgrade pass']],
+  repos:[['data-export-svc','Internal',1,2,66],['ml-feature-store','Partner',1,3,62],['analytics-pipeline','Internal',0,1,28]],
+  venn:{code:124,run:88,both:27,exp:1},
+  insight:'22% confirmed running. The deserialization flaw is <b>reachable from partner uploads</b> and runs in production.',
+  findings:[
+   {t:'Unsafe deserialization of partner uploads',repo:'ml-feature-store',sev:'high',why:[['high','AP-126'],['cob','Runtime confirmed','aks-prod-east · ml/feature-api · internet-exposed pod']],tk:{id:'SEC-1418',st:'rev',owner:'T. Rivera',upd:'8h ago'}},
+   {t:'Leaked AWS key, rotation in progress',repo:'data-export-svc',sev:'crit',why:[['crit','AP-098']],tk:{id:'SEC-1402',st:'prog',owner:'T. Rivera',upd:'1d ago'}},
+   {t:'CVE-2024-35195 · requests 2.31.0',repo:'ml-feature-store',sev:'high',why:[['cob','Runtime confirmed','aks-prod-east · ml/feature-api · running image']],tk:{id:'SEC-1387',st:'block',owner:'T. Rivera',upd:'5d ago'}},
+   {t:'CVE-2025-21509 · libxml2 base',repo:'analytics-pipeline',sev:'med',why:[['cob','Runtime confirmed','aks-prod-east · data/etl · running image']],tk:null},
+   {t:'Over-permissive storage SAS token',repo:'data-export-svc',sev:'med',why:[['gray','Defender posture']],tk:null}
+  ]},
+ web:{name:'Web & Growth',review:'Jun 17',last:'May 20',
+  kpi:[['Project risk index','38','good','▼ 4 since last review'],['Open criticals','1','crit','1 confirmed in runtime'],['Open attack paths','1','crit','AP-130'],['Runtime confirmed','11','gray','of 75 reachable findings']],
+  deltas:[['crit','New risk','Auth middleware regression opened AP-130, hotfix rolling out'],['good','Improved','All license conflicts cleared in web repos'],['good','Improved','growth-experiments metadata completed, repo now scored']],
+  repos:[['vendor-portal','Internet',1,4,71],['growth-experiments','Internal',0,2,31],['docs-site','Internet',0,0,12]],
+  venn:{code:75,run:52,both:11,exp:1},
+  insight:'15% confirmed running. The middleware regression is <b>exposed and carries the only critical</b>.',
+  findings:[
+   {t:'Auth middleware regression on admin route',repo:'vendor-portal',sev:'crit',why:[['crit','AP-130'],['cob','Runtime confirmed','app-service · prod-vendor-portal · exposed endpoint']],tk:{id:'SEC-1423',st:'rev',owner:'A. Bello',upd:'6h ago'}},
+   {t:'CVE-2025-44310 · nginx base',repo:'docs-site',sev:'low',why:[['cob','Runtime confirmed','aks-prod-west · web/docs · running image']],tk:null}
+  ]}
+};
+const TKST={open:['gray','Open'],prog:['cob','In progress'],rev:['cob','In review'],block:['high','Blocked'],done:['good','Done']};
+let TKSEQ=1424, curProj='atlas';
+function renderVenn(v){
+  const W=460,H=216,cy=126;
+  const rOf=n=>Math.max(32,Math.sqrt(n)*4.8);
+  const r1=rOf(v.code),r2=rOf(v.run);
+  const d=(r1+r2)*0.62, c1=W/2-d/2, c2=W/2+d/2;
+  const a=(d*d+r1*r1-r2*r2)/(2*d), h=Math.sqrt(Math.max(r1*r1-a*a,1)), px=c1+a;
+  const lensW=r1+r2-d, lx=((c1+r1)+(c2-r2))/2;
+  const co=v.code-v.both, ro=v.run-v.both;
+  const xL=((c1-r1)+(c2-r2))/2, xR=((c1+r1)+(c2+r2))/2;
+  const lens=`M ${px.toFixed(1)} ${(cy-h).toFixed(1)} A ${r1.toFixed(1)} ${r1.toFixed(1)} 0 0 1 ${px.toFixed(1)} ${(cy+h).toFixed(1)} A ${r2.toFixed(1)} ${r2.toFixed(1)} 0 0 1 ${px.toFixed(1)} ${(cy-h).toFixed(1)} Z`;
+  let g=`<defs><linearGradient id="vg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1F3252"/><stop offset="1" stop-color="#2B55C8"/></linearGradient></defs>`;
+  g+=`<circle cx="${c1}" cy="${cy}" r="${r1}" fill="#2B55C8" fill-opacity=".09" stroke="#2B55C8" stroke-width="1.5" data-tip="${fmt(v.code)} reachable findings in code"/>`;
+  g+=`<circle cx="${c2}" cy="${cy}" r="${r2}" fill="#2E8F8A" fill-opacity=".09" stroke="#2E8F8A" stroke-width="1.5" data-tip="${fmt(v.run)} findings observed at runtime by Defender"/>`;
+  g+=`<path d="${lens}" fill="url(#vg)" stroke="#fff" stroke-width="1.5" style="cursor:pointer" data-rt="1" data-tip="${v.both} present in code and observed running · click to list"/>`;
+  g+=`<text class="vsub" x="${c1}" y="${cy-r1-11}" text-anchor="middle">CODE</text>`;
+  g+=`<text class="vsub" x="${c2}" y="${cy-r2-11}" text-anchor="middle">RUNTIME</text>`;
+  g+=`<text x="${xL}" y="${cy+5}" text-anchor="middle" font-size="17" font-weight="600" fill="#1E3E96" pointer-events="none">${co}</text>`;
+  g+=`<text x="${xR}" y="${cy+5}" text-anchor="middle" font-size="17" font-weight="600" fill="#1F6B66" pointer-events="none">${ro}</text>`;
+  g+=`<text x="${lx}" y="${cy+(lensW<40?5:2)}" text-anchor="middle" font-size="${lensW<40?15:20}" font-weight="700" fill="#fff" pointer-events="none">${v.both}</text>`;
+  if(lensW>=40) g+=`<text x="${lx}" y="${cy+16}" text-anchor="middle" font-size="7.5" fill="#fff" fill-opacity=".85" letter-spacing=".12em" font-family="IBM Plex Mono,monospace" pointer-events="none">BOTH</text>`;
+  $('#venn').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Overlap of code findings and Defender runtime findings">${g}</svg>`;
+  $('#vgrid').innerHTML=
+    `<div><div class="l">In code only</div><div class="c">Not observed running · deprioritized automatically</div></div>`+
+    `<div class="mid" data-rt="1" role="button" tabindex="0"><div class="l">Confirmed in runtime</div><div class="c">Fix first · ${v.exp} internet-exposed, on attack paths · click to list</div></div>`+
+    `<div><div class="l">Runtime only</div><div class="c">OS and base image layer · closed by rebuilds</div></div>`;
+}
+function renderProject(id){
+  curProj=id;
+  const p=PROJECTS[id];
+  $$('#proj-picker .fchip').forEach(b=>b.classList.toggle('on',b.dataset.proj===id));
+  $('#proj-review').textContent='Next review · '+p.review;
+  $('#proj-kpis').innerHTML=p.kpi.map(k=>
+    `<div class="kpi"><div class="eyebrow">${k[0]}</div><div class="num">${k[1]}</div><div class="ctx"><span class="chip ${k[2]}">${k[3]}</span></div></div>`).join('');
+  $('#proj-lastrev').textContent='Compared with the '+p.last+' review';
+  $('#proj-deltas').innerHTML=p.deltas.map(d=>
+    `<div class="delta"><span class="chip ${d[0]==='good'?'good':'crit'}">${d[1]}</span><span>${d[2]}</span></div>`).join('');
+  $('#proj-repos').innerHTML=p.repos.map(r=>
+    `<tr><td class="repo-name">${r[0]}</td><td>${expChip(r[1])}</td><td class="num">${r[2]>0?`<span style="color:var(--crit);font-weight:600">${r[2]}</span>`:r[2]} / ${r[3]}</td><td class="num">${r[4]}</td></tr>`).join('');
+  renderVenn(p.venn);
+  $('#venn-insight').innerHTML=p.insight;
+  renderWork(id);
+}
+function whyChips(f){
+  return f.why.map(w=>{
+    const rt=w[1]==='Runtime confirmed';
+    return `<span class="chip ${w[0]}${rt?' rtc':''}"${w[2]?` data-tip="${w[2]}"`:''}${rt?' data-rt="1" role="button" tabindex="0"':''}>${w[1]}</span>`;
+  }).join('');
+}
+function openRtModal(pid){
+  const p=PROJECTS[pid];
+  const rows=p.findings.filter(f=>f.why.some(w=>w[1]==='Runtime confirmed'));
+  const more=p.venn.both-rows.length;
+  $('#rt-title').textContent='Confirmed in runtime · '+p.name;
+  $('#rt-body').innerHTML=rows.map(f=>{
+    const w=f.why.find(x=>x[1]==='Runtime confirmed');
+    const parts=(w[2]||'').split(' · ');
+    const ev=parts.length>2?parts.slice(2).join(' · '):'';
+    const wl=parts.slice(0,2).join(' · ');
+    const tk=f.tk?`<span class="chip ${TKST[f.tk.st][0]}">${f.tk.id} · ${TKST[f.tk.st][1]}</span>`:`<span class="chip gray">No ticket yet</span>`;
+    return `<div class="rtrow"><span class="sevdot ${f.sev}"></span><span style="flex:1;min-width:0"><b style="font-size:.78rem">${f.t}</b><span class="sub"><span style="font-weight:600;color:var(--ink)">${f.repo}</span><span class="wl">${wl}</span>${ev?`<span class="chip cob">${ev}</span>`:''}</span></span>${tk}</div>`;
+  }).join('')+(more>0?`<div class="more-note">plus ${more} more, base image and OS-layer CVEs closed by the staged rebuild PRs.</div>`:'');
+  $('#rt-back').style.display='flex';
+}
+function closeRtModal(){$('#rt-back').style.display='none';}
+$('#rt-close').addEventListener('click',closeRtModal);
+$('#rt-back').addEventListener('click',e=>{if(e.target===e.currentTarget)closeRtModal();});
+document.addEventListener('click',e=>{const rt=e.target.closest('[data-rt]');if(rt)openRtModal(curProj);});
+function renderWork(pid){
+  const p=PROJECTS[pid];
+  const items=p.findings.map((f,i)=>({f,i}));
+  const unt=items.filter(o=>!o.f.tk), tkd=items.filter(o=>o.f.tk);
+  $('#unt-body').innerHTML=unt.length?unt.map(({f,i})=>
+    `<div class="uf"><span class="sevdot ${f.sev}"></span><span style="flex:1;min-width:0"><b style="font-size:.78rem">${f.t}</b><span class="ufs"><span style="font-weight:600;color:var(--ink)">${f.repo}</span>${whyChips(f)}</span></span><button class="btn primary small" data-open="${i}">Open ticket</button></div>`).join('')
+    :`<div class="more-note" style="margin-top:14px">Everything actionable in this project is ticketed.</div>`;
+  $('#unt-count').textContent=unt.length+' awaiting';
+  $('#tkt-body').innerHTML=tkd.map(({f})=>{
+    const s=TKST[f.tk.st];
+    return `<tr><td class="mono" style="font-size:.72rem">${f.tk.id}</td><td><span style="font-weight:600;font-size:.76rem">${f.t}</span><div style="font-size:.7rem;color:var(--ink2);margin-top:3px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span>${f.repo}</span>${whyChips(f)}</div></td><td><span class="chip ${s[0]}">${s[1]}</span></td><td style="font-size:.74rem">${f.tk.owner}</td><td class="num">${f.tk.upd}</td></tr>`;
+  }).join('');
+  const openN=tkd.filter(o=>o.f.tk.st!=='done').length;
+  $('#tkt-count').textContent=openN+' open · '+tkd.length+' total';
+}
+function openTicket(i){
+  PROJECTS[curProj].findings[i].tk={id:'SEC-'+(TKSEQ++),st:'open',owner:'Unassigned',upd:'just now'};
+  renderWork(curProj);
+}
+$('#unt-body').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openTicket(+b.dataset.open);});
+function renderProjPicker(){
+  $('#proj-picker').innerHTML=Object.entries(PROJECTS).map(([id,p])=>
+    `<button class="fchip" data-proj="${id}">${p.name} · ${p.repos.length}</button>`).join('');
+}
+$('#proj-picker').addEventListener('click',e=>{const b=e.target.closest('[data-proj]');if(b)renderProject(b.dataset.proj);});
+
+/* ================= remediation charts ================= */
+const AGING={labels:['0-7d','8-30d','31-90d','90d+'],
+  low:[1010,2480,2110,2038],med:[820,1390,1160,840],high:[180,196,98,45],crit:[44,16,4,0]};
+const AGING_COL={low:'#94A2B3',med:'#B89B2A',high:'#C97B22',crit:'#C23B33'};
+const AGING_NAME={low:'low',med:'medium',high:'high',crit:'critical'};
+function renderAging(){
+  const W=700,H=225,L=46,R=12,T=14,B=26,max=4500;
+  const slot=(W-L-R)/4, Y=v=>scale(v,0,max,H-B,T);
+  let g='';
+  [0,1000,2000,3000,4000].forEach(v=>{g+=`<line class="gline" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${L-8}" y="${Y(v)+3}" text-anchor="end">${v>=1000?(v/1000)+'k':v}</text>`;});
+  for(let i=0;i<4;i++){
+    const cx=L+slot*i+slot/2, bw=56; let acc=0;
+    ['low','med','high','crit'].forEach(s=>{
+      const v=AGING[s][i]; if(!v)return;
+      const y0=Y(acc), y1=Y(acc+v);
+      g+=`<rect x="${cx-bw/2}" y="${y1}" width="${bw}" height="${y0-y1}" fill="${AGING_COL[s]}" data-tip="${AGING.labels[i]} · ${fmt(v)} ${AGING_NAME[s]}"/>`;
+      acc+=v;
+    });
+    g+=`<text class="tick" x="${cx}" y="${H-8}" text-anchor="middle">${AGING.labels[i]}</text>`;
+    g+=`<text x="${cx}" y="${Y(acc)-7}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="10.5" fill="#56657A">${fmt(acc)}</text>`;
+  }
+  $('#chart-aging').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Open findings by age, stacked by severity">${g}</svg>`;
+}
+const AUTOR=[9,14,21,27,33,38];
+function renderAutoRate(){
+  const W=700,H=225,L=40,R=48,T=18,B=26;
+  const X=i=>scale(i,0,5,L,W-R), Y=v=>scale(v,0,50,H-B,T);
+  let g='';
+  [10,20,30,40].forEach(v=>{g+=`<line class="gline" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${L-8}" y="${Y(v)+3}" text-anchor="end">${v}%</text>`;});
+  const pts=AUTOR.map((v,i)=>`${X(i)},${Y(v)}`).join(' ');
+  g+=`<polyline points="${pts}" fill="none" stroke="#1F3E9C" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  AUTOR.forEach((v,i)=>{
+    g+=`<text class="tick" x="${X(i)}" y="${H-8}" text-anchor="middle">${MN[i]}</text>`;
+    g+=`<circle cx="${X(i)}" cy="${Y(v)}" r="10" fill="transparent" data-tip="${MN[i]} · ${v}% closed with no human touch"/>`;
+  });
+  g+=`<circle cx="${X(5)}" cy="${Y(38)}" r="3.5" fill="#1F3E9C"/>`;
+  g+=`<text x="${X(5)+10}" y="${Y(38)+4}" font-size="13" font-weight="600" fill="#101D2E">38%</text>`;
+  $('#chart-auto').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Automation rate per month">${g}</svg>`;
+}
+
+/* ================= navigation ================= */
+const META={
+  overview:['Security posture','Exploitable criticals down 81% since January, with engineering output up 30%.'],
+  projects:['Project review','Per-project posture with Defender runtime correlation, scoped by the project label.'],
+  findings:['Findings','What five scanners report, and how much of it actually reaches engineers.'],
+  paths:['Attack paths','Exploitable routes from an entry point to data that matters.'],
+  supply:['Supply chain','One search shows every repository running a library, and at what version.'],
+  remed:['Remediation','SLA, aging, automation and accepted risk, in one place.'],
+  ai:['AI inventory','Where models, agents and prompts live in the codebase, and the checks that watch them.'],
+  eng:['Engineering activity','Output, contributors and languages across the codebase.'],
+  inventory:['Repository inventory','Every repository with its business context, scanners and risk score.']
+};
+function show(view){
+  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='view-'+view));
+  $$('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+  $('#view-title').textContent=META[view][0];
+  $('#view-sub').textContent=META[view][1];
+  $('#rangeseg').style.display=view==='overview'?'flex':'none';
+}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.view);});
+$('#rangeseg').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  $$('#rangeseg button').forEach(x=>x.classList.toggle('active',x===b));
+  renderRisk(b.dataset.range);
+});
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('.pitem');if(b)selectPath(b.dataset.ap);});
+$('#filters').addEventListener('click',e=>{
+  const b=e.target.closest('.fchip');if(!b)return;
+  $$('.fchip').forEach(x=>x.classList.toggle('on',x===b));
+  renderInventory(b.dataset.f);
+});
+document.addEventListener('click',e=>{const g=e.target.closest('.gear');if(g)openSettings(+g.dataset.i);});
+
+/* ================= tooltip ================= */
+const tip=$('#tip');
+document.addEventListener('mouseover',e=>{
+  const t=e.target.closest('[data-tip]');
+  if(t){tip.textContent=t.dataset.tip;tip.classList.add('show');}
+  else tip.classList.remove('show');
+});
+document.addEventListener('mousemove',e=>{
+  if(tip.classList.contains('show')){tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';}
+});
+
+/* ================= init ================= */
+renderRisk('all');renderOpenRes();renderSparks();renderLoc();renderLang();renderFunnel();
+renderGraph();renderPathList();selectPath('AP-117');
+renderInventory('all');renderHeat();
+renderQuick();selectLib('jsonwebtoken');
+renderDevList();selectDev('ps');
+renderProjPicker();renderProject('atlas');
+renderAging();renderAutoRate();
+})();
+</script>
+</body>
+</html>
